@@ -46,5 +46,5 @@ export const available = (role: Role) => permissions[role].filter(id => !!destin
 export const authorized = (role: Role) => permissions[role];
 export function shareLinks(role: Role): Record<string, string> | undefined {
   if (role !== "owner") return undefined;
-  return Object.fromEntries(roles.filter(r => r !== "owner" && !!secret(r)).map(r => [r, "https://stadiumchef-ops.vercel.app/#access=" + secret(r)]));
+  return Object.fromEntries(roles.filter(r => r !== "owner" && !!secret(r)).map(r => [r, "https://stadiumchef-ops.vercel.app/activate#access=" + secret(r)]));
 }

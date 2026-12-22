@@ -131,17 +131,45 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
 }
 
 const emptySession: HubSession = {role:null,available:[],authorized:[]};
-function AccessPanel({session,loading,error,onSignOut}:{session:HubSession;loading:boolean;error:string;onSignOut:()=>void}) {
+const accessKeyPattern=/^[A-Za-z0-9_-]{43}$/;
+
+function extractAccess(value:string):string|null {
+  const trimmed=value.trim();
+  if(accessKeyPattern.test(trimmed))return trimmed;
+  try {
+    const url=new URL(trimmed);
+    if(url.origin!==window.location.origin && url.origin!=="https://stadiumchef-ops.vercel.app")return null;
+    const key=new URLSearchParams(url.hash.slice(1)).get("access");
+    return key&&accessKeyPattern.test(key)?key:null;
+  } catch {return null;}
+}
+function AccessPanel({session,loading,error,onSignOut,onActivate,showActivation,setShowActivation}:{session:HubSession;loading:boolean;error:string;onSignOut:()=>void;onActivate:(token:string)=>Promise<boolean>;showActivation:boolean;setShowActivation:(show:boolean)=>void}) {
   const [expanded,setExpanded]=useState(false);
   const [copied,setCopied]=useState("");
+  const [accessValue,setAccessValue]=useState("");
+  const [formError,setFormError]=useState("");
   async function copy(role:string,url:string) {
     try { await navigator.clipboard.writeText(url);setCopied(role);setTimeout(()=>setCopied(""),2000); } catch { setCopied("failed"); }
   }
-  return <div className="hub-access-panel">
-    <div className="hub-access-bar"><div className="hub-access-label"><LockKeyhole size={16}/><span>{loading?"Checking access":session.role?session.role[0].toUpperCase()+session.role.slice(1)+" access":"Private tools"}</span>{session.role&&<span className="hub-access-dot"/>}</div>
-    {session.role?<div className="hub-access-buttons">{session.role==="owner"&&<button onClick={()=>setExpanded(!expanded)} className="hub-access-link"><Settings2 size={16}/> Share access</button>}<button onClick={onSignOut} className="hub-access-link" aria-label="Sign out"><LogOut size={16}/> Sign out</button></div>:null}
+  async function activate(e:React.FormEvent) {
+    e.preventDefault();
+    const token=extractAccess(accessValue);
+    if(!token){setFormError("Use your private Stadium Ops access link or its access code.");return;}
+    setFormError("");
+    if(await onActivate(token)){setAccessValue("");setShowActivation(false);}
+  }
+  return <div className="hub-access-panel" id="device-access">
+    <div className="hub-access-bar"><div className="hub-access-label" role="status" aria-live="polite"><LockKeyhole size={16}/><span>{loading?"Activating access…":session.role?session.role[0].toUpperCase()+session.role.slice(1)+" access":"Device not activated"}</span>{session.role&&!loading&&<span className="hub-access-dot"/>}</div>
+    {session.role?<div className="hub-access-buttons">{session.role==="owner"&&<button onClick={()=>setExpanded(!expanded)} className="hub-access-link"><Settings2 size={16}/> Share access</button>}<button onClick={onSignOut} disabled={loading} className="hub-access-link" aria-label="Sign out"><LogOut size={16}/> Sign out</button></div>:<button className="ops-launch hub-activate-button" type="button" disabled={loading} onClick={()=>setShowActivation(!showActivation)}>{showActivation?"Close":"Activate device"}</button>}
     </div>
     {error&&<div className="hub-access-error" role="alert">{error}</div>}
+    {showActivation&&!session.role&&<form className="hub-activate-form" onSubmit={activate}>
+      <h3>Activate Stadium Ops</h3><p>Open your assigned access link once. If it doesn't activate automatically, paste the full Stadium Ops access link here. The connected tools will be available on this device.</p>
+      <label htmlFor="hub-access-input">Private access link</label>
+      <input id="hub-access-input" type="password" value={accessValue} autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" placeholder="Your assigned Stadium Ops link" onChange={e=>{setAccessValue(e.target.value);setFormError("");}} required/>
+      {formError&&<p className="hub-form-error" role="alert">{formError}</p>}
+      <button className="ops-launch" type="submit" disabled={loading||!accessValue.trim()}>{loading?"Activating…":"Activate access"}</button>
+    </form>}
     {session.role==="owner"&&expanded&&session.shares&&<div className="hub-share-panel"><h3>Share Stadium Ops</h3><p>Send only the access link appropriate for each team. Opening it activates that device without a ChatGPT login.</p>
     {Object.entries(session.shares).map(([role,url])=><div className="hub-share-row" key={role}><div><strong>{role[0].toUpperCase()+role.slice(1)}</strong><small>{role==="staff"?"Food readiness, hot-box sign-off, temperature capture":role==="chef"?"Staff tools and food-ready chef controls":"Staff tools and manager review"}</small></div><button className="ops-launch" onClick={()=>copy(role,url)}><Copy size={15}/>{copied===role?"Copied":"Copy link"}</button></div>)}{copied==="failed"&&<p>Copy unavailable. Please use another browser.</p>}</div>}
   </div>;
@@ -151,28 +179,84 @@ export default function HomePage() {
   const [session,setSession]=useState<HubSession>(emptySession);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
+  const [showActivation,setShowActivation]=useState(false);
+  const seq=useRef(0);
+  function cleanActivationUrl(){
+    const url=new URL(window.location.href);
+    if(url.pathname==="/activate")url.pathname="/";
+    url.searchParams.delete("access");
+    url.searchParams.delete("activate");
+    url.hash="";
+    window.history.replaceState(window.history.state,"",url.pathname+url.search);
+  }
+  async function activateToken(token:string):Promise<boolean> {
+    const request=++seq.current;
+    setLoading(true);setError("");
+    try {
+      const result=await fetch("/api/hub/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),cache:"no-store",credentials:"same-origin"});
+      if(request!==seq.current)return false;
+      if(!result.ok){
+        if(result.status===401||result.status===400){
+          cleanActivationUrl();
+          setError("This access link is invalid or expired. Ask your administrator for an updated link.");
+        }else setError("Unable to activate this browser. Please try your assigned access link again.");
+        setShowActivation(true);
+        return false;
+      }
+      // Confirm the browser actually saved its secure session cookie before showing launch actions.
+      const verified=await fetch("/api/hub/session",{cache:"no-store",credentials:"same-origin"});
+      const data:HubSession|null=verified.ok?await verified.json():null;
+      if(request!==seq.current)return false;
+      if(!data?.role){
+        setSession(emptySession);
+        setError("This browser could not save your access. Open your link in Safari or Chrome with cookies enabled.");
+        setShowActivation(true);
+        return false;
+      }
+      setSession(data);setShowActivation(false);cleanActivationUrl();return true;
+    }catch{
+      if(request===seq.current){
+        setError("Unable to activate access. Please reopen your assigned link or try again below.");
+        setShowActivation(true);
+      }
+      return false;
+    }finally{if(request===seq.current)setLoading(false);}
+  }
+  async function refreshAccess(){
+    const token=new URLSearchParams(window.location.hash.slice(1)).get("access");
+    if(token){await activateToken(token);return;}
+    const request=++seq.current;
+    setLoading(true);setError("");
+    try{
+      const res=await fetch("/api/hub/session",{cache:"no-store",credentials:"same-origin"});
+      if(!res.ok)throw Error();
+      const data:HubSession=await res.json();
+      if(request!==seq.current)return;
+      setSession(data);
+      if(data.role){
+        setShowActivation(false);
+        if(window.location.pathname==="/activate"||window.location.search.includes("access=required"))cleanActivationUrl();
+      }else if(window.location.pathname==="/activate"||new URLSearchParams(window.location.search).get("access")==="required"){
+        setShowActivation(true);
+        setError("Activate this device with your assigned Stadium Ops access link.");
+      }
+    }catch{if(request===seq.current)setError("Unable to check access. Please refresh and try again.");}
+    finally{if(request===seq.current)setLoading(false);}
+  }
   useEffect(()=>{
-    let active=true;
-    async function load() {
-      setLoading(true);
-      try {
-        const token=new URLSearchParams(window.location.hash.slice(1)).get("access");
-        if(token) {
-          window.history.replaceState(null,"",window.location.pathname+window.location.search);
-          const result=await fetch("/api/hub/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),cache:"no-store"});
-          if(result.ok) {if(active)setSession(await result.json());return;}
-          if(active)setError("This access link is invalid or expired. Ask your administrator for an updated link.");
-        }
-        const res=await fetch("/api/hub/session",{cache:"no-store"});
-        if(res.ok&&active)setSession(await res.json());
-        if(new URLSearchParams(window.location.search).get("access")==="required"&&active){setError("Open your assigned Stadium Ops access link to activate this device.");window.history.replaceState(null,"",window.location.pathname);}
-      } catch {if(active)setError("Unable to check access. Please refresh and try again.");}
-      finally {if(active)setLoading(false);}
-    }
-    load();return()=>{active=false;};
+    function hashChanged(){void refreshAccess();}
+    function pageRestored(e:PageTransitionEvent){if(e.persisted)void refreshAccess();}
+    void refreshAccess();
+    window.addEventListener("hashchange",hashChanged);
+    window.addEventListener("pageshow",pageRestored);
+    return()=>{seq.current++;window.removeEventListener("hashchange",hashChanged);window.removeEventListener("pageshow",pageRestored);};
+  // These handlers only use state setters and the sequence ref.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   async function signOut() {
-    try {const res=await fetch("/api/hub/session",{method:"DELETE",cache:"no-store"});if(!res.ok)throw Error();setSession(emptySession);setError("");setScreen("dashboard");}catch{setError("Unable to sign out. Please try again.")}
+    try {seq.current++;const res=await fetch("/api/hub/session",{method:"DELETE",cache:"no-store",credentials:"same-origin"});if(!res.ok)throw Error();setSession(emptySession);setError("");setScreen("dashboard");setShowActivation(false);cleanActivationUrl();}catch{setError("Unable to sign out. Please try again.")}
+    finally{setLoading(false);}
   }
-  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main"><AccessPanel session={session} loading={loading} error={error} onSignOut={signOut}/>{screen==="dashboard"?<Dashboard openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks section={screen} goBack={()=>setScreen("dashboard")} session={session} loading={loading}/>}</div></main>;
+  function requestActivation(){setShowActivation(true);document.getElementById("device-access")?.scrollIntoView({block:"start",behavior:"smooth"});}
+  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main"><AccessPanel session={session} loading={loading} error={error} onSignOut={signOut} onActivate={activateToken} showActivation={showActivation} setShowActivation={setShowActivation}/>{screen==="dashboard"?<Dashboard openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks section={screen} goBack={()=>setScreen("dashboard")} session={session} loading={loading} requestActivation={requestActivation}/>}</div></main>;
 }
