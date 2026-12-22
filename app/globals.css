@@ -1229,3 +1229,22 @@ a:focus-visible {
   .ops-access-main { flex-direction: column; }
   .ops-access-actions { align-self: stretch; }
 }
+
+/* A single persistent hub session, without configuration forms beside tools. */
+.hub-main { min-width: 0; flex: 1; width: 100%; }
+.hub-access-panel { margin: 14px 28px 0; border: 1px solid #302d31; border-radius: 7px; background: #17171a; }
+.hub-access-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; flex-wrap:wrap; }
+.hub-access-label { display:flex; align-items:center; gap:8px; color:#eeeeef; font-size:14px; font-weight:600; }
+.hub-access-label svg { color:#bd4649; }
+.hub-access-dot { width:8px; height:8px; background:#59ba8b; border-radius:100%; }
+.hub-access-buttons { display:flex; align-items:center; gap:14px; }
+.hub-access-link { display:inline-flex; align-items:center; gap:6px; color:#e2e2e3; border:0; background:transparent; cursor:pointer; font-size:13px; font-weight:600; padding:4px 0; }
+.hub-access-link:hover {color:#fff;}
+.hub-access-error {padding:0 16px 14px;color:#f3b1b2;font-size:14px;}
+.hub-share-panel { border-top:1px solid #343437; padding:16px; }
+.hub-share-panel h3 {font-size:17px;margin:0 0 6px;}
+.hub-share-panel p { color:#b8b8bc;font-size:14px;line-height:1.5;margin:0 0 10px; }
+.hub-share-row { display:flex; align-items:center; gap:14px; justify-content:space-between; padding:12px 0; border-top:1px solid #303033; }
+.hub-share-row small { display:block;color:#b8b8bc;line-height:1.5;font-size:13px;margin-top:3px; }
+.ops-locked {color:#a2a2a6;display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;}
+@media(max-width:700px){.hub-access-panel{margin:10px 12px 0;}.hub-access-bar{padding:10px 12px;gap:8px;}.hub-access-buttons{gap:12px;}.hub-share-panel{padding:12px;}.hub-share-row .ops-launch{min-width:90px;}.hub-main .main-content{width:100%;}}

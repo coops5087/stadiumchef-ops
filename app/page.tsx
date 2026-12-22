@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
-import OpsLinks from "./ops-links";
+import { useEffect, useRef, useState } from "react";
+import OpsLinks, { type HubSession } from "./ops-links";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
   CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
-  UploadCloud, FileSpreadsheet, Download, ArrowLeft, CheckCircle2, AlertCircle,
+  UploadCloud, FileSpreadsheet, Download, ArrowLeft, CheckCircle2, AlertCircle, Copy, LockKeyhole, LogOut, Settings2,
 } from "lucide-react";
 
 const departments = [
@@ -130,8 +130,49 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
   );
 }
 
-export default function HomePage() {
-  const [screen, setScreen] = useState<Screen>("dashboard");
-  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen} />{screen === "dashboard" ? <Dashboard openClubs={() => setScreen("clubs")} openSuites={() => setScreen("suites")} openFoodSafety={() => setScreen("food-safety")} /> : screen === "clubs" ? <ClubsBuilder goBack={() => setScreen("dashboard")} /> : <OpsLinks section={screen} goBack={() => setScreen("dashboard")} />}</main>;
+const emptySession: HubSession = {role:null,available:[],authorized:[]};
+function AccessPanel({session,loading,error,onSignOut}:{session:HubSession;loading:boolean;error:string;onSignOut:()=>void}) {
+  const [expanded,setExpanded]=useState(false);
+  const [copied,setCopied]=useState("");
+  async function copy(role:string,url:string) {
+    try { await navigator.clipboard.writeText(url);setCopied(role);setTimeout(()=>setCopied(""),2000); } catch { setCopied("failed"); }
+  }
+  return <div className="hub-access-panel">
+    <div className="hub-access-bar"><div className="hub-access-label"><LockKeyhole size={16}/><span>{loading?"Checking access":session.role?session.role[0].toUpperCase()+session.role.slice(1)+" access":"Private tools"}</span>{session.role&&<span className="hub-access-dot"/>}</div>
+    {session.role?<div className="hub-access-buttons">{session.role==="owner"&&<button onClick={()=>setExpanded(!expanded)} className="hub-access-link"><Settings2 size={16}/> Share access</button>}<button onClick={onSignOut} className="hub-access-link" aria-label="Sign out"><LogOut size={16}/> Sign out</button></div>:null}
+    </div>
+    {error&&<div className="hub-access-error" role="alert">{error}</div>}
+    {session.role==="owner"&&expanded&&session.shares&&<div className="hub-share-panel"><h3>Share Stadium Ops</h3><p>Send only the access link appropriate for each team. Opening it activates that device without a ChatGPT login.</p>
+    {Object.entries(session.shares).map(([role,url])=><div className="hub-share-row" key={role}><div><strong>{role[0].toUpperCase()+role.slice(1)}</strong><small>{role==="staff"?"Food readiness, hot-box sign-off, temperature capture":role==="chef"?"Staff tools and food-ready chef controls":"Staff tools and manager review"}</small></div><button className="ops-launch" onClick={()=>copy(role,url)}><Copy size={15}/>{copied===role?"Copied":"Copy link"}</button></div>)}{copied==="failed"&&<p>Copy unavailable. Please use another browser.</p>}</div>}
+  </div>;
 }
-
+export default function HomePage() {
+  const [screen,setScreen]=useState<Screen>("dashboard");
+  const [session,setSession]=useState<HubSession>(emptySession);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let active=true;
+    async function load() {
+      setLoading(true);
+      try {
+        const token=new URLSearchParams(window.location.hash.slice(1)).get("access");
+        if(token) {
+          window.history.replaceState(null,"",window.location.pathname+window.location.search);
+          const result=await fetch("/api/hub/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token}),cache:"no-store"});
+          if(result.ok) {if(active)setSession(await result.json());return;}
+          if(active)setError("This access link is invalid or expired. Ask your administrator for an updated link.");
+        }
+        const res=await fetch("/api/hub/session",{cache:"no-store"});
+        if(res.ok&&active)setSession(await res.json());
+        if(new URLSearchParams(window.location.search).get("access")==="required"&&active){setError("Open your assigned Stadium Ops access link to activate this device.");window.history.replaceState(null,"",window.location.pathname);}
+      } catch {if(active)setError("Unable to check access. Please refresh and try again.");}
+      finally {if(active)setLoading(false);}
+    }
+    load();return()=>{active=false;};
+  },[]);
+  async function signOut() {
+    try {const res=await fetch("/api/hub/session",{method:"DELETE",cache:"no-store"});if(!res.ok)throw Error();setSession(emptySession);setError("");setScreen("dashboard");}catch{setError("Unable to sign out. Please try again.")}
+  }
+  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main"><AccessPanel session={session} loading={loading} error={error} onSignOut={signOut}/>{screen==="dashboard"?<Dashboard openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks section={screen} goBack={()=>setScreen("dashboard")} session={session} loading={loading}/>}</div></main>;
+}
