@@ -1167,3 +1167,65 @@ a:focus-visible {
   .result-panel { align-items: flex-start; flex-wrap: wrap; }
   .result-panel a { width: 100%; margin-left: 0; }
 }
+
+
+/* =========================================
+   LIVE OPERATIONS APP DIRECTORY
+   ========================================= */
+.ops-directory { padding-top: 24px; padding-bottom: 48px; }
+.ops-directory-heading { display: flex; align-items: center; gap: 16px; padding: 25px; border: 1px solid #5f2426; background: radial-gradient(circle at 0 0, #62161c55, transparent 62%), linear-gradient(145deg,#181a1c,#090a0b); margin-bottom: 16px; }
+.ops-directory-heading h1 { margin: 0 0 6px; font-family: Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif; font-weight: 500; font-size: clamp(30px,4vw,42px); letter-spacing: 1px; }
+.ops-directory-heading p, .ops-tool-heading p { margin: 0; color: #c2c2c0; font-size: 15px; line-height: 1.5; }
+.ops-tool-icon { flex-shrink: 0; display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid #733033; border-radius: 8px; color: #ed343a; background: #331116; }
+.ops-private-notice { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin-bottom: 20px; background: #131618; border: 1px solid #36383b; border-left: 3px solid #b5212a; color: #ecece9; }
+.ops-private-notice svg { color: #dd3438; flex-shrink: 0; margin-top: 2px; }
+.ops-private-notice strong { font-size: 15px; }
+.ops-private-notice p { font-size: 14px; margin: 4px 0 0; color: #b6b6b4; line-height: 1.5; }
+.ops-tool-group { background: linear-gradient(145deg,#171819,#0b0c0d); border: 1px solid #3f4143; border-radius: 4px; margin-bottom: 18px; box-shadow: 0 5px 16px #0005; }
+.ops-tool-heading { display: flex; gap: 13px; align-items: center; padding: 18px; border-bottom: 1px solid #3c3d40; }
+.ops-tool-heading .ops-tool-icon { width: 48px; height: 48px; }
+.ops-tool-heading h2 { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 0 0 4px; color: #f7f7f5; }
+.ops-access-list { padding: 0 16px; }
+.ops-access-row { padding: 16px 2px; border-bottom: 1px solid #333537; }
+.ops-access-row:last-child { border: 0; }
+.ops-access-main { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+.ops-access-copy { min-width: 0; flex: 1; }
+.ops-role { color: #d2d2d2; font-size: 13px; font-weight: 700; line-height: 1.3; margin: 0 0 5px; }
+.ops-access-copy h3 { font-size: 18px; margin: 0 0 5px; font-weight: 800; color: #f7f7f5; }
+.ops-access-copy p { font-size: 14px; margin: 0; color: #b7b7b5; line-height: 1.45; }
+.ops-access-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex-shrink: 0; }
+.ops-launch,.ops-food-open { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 13px; min-height: 44px; border: 1px solid #df343b; border-radius: 4px; background: linear-gradient(180deg,#a31a22,#701017); color: #fff; text-decoration: none; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.ops-launch:hover,.ops-food-open:hover { background: #b31c26; }
+.ops-food-open { justify-self: end; }
+.ops-text-button { color: #c9c9c7; border: none; background: transparent; cursor: pointer; padding: 7px 3px; font-size: 13px; text-align: center; }
+.ops-text-button:hover { color: white; text-decoration: underline; }
+.ops-connected { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: #91d2a8; font-size: 13px; }
+.ops-connected span { display: inline-block; width: 7px; height: 7px; background: #55b775; border-radius: 50%; }
+.ops-link-form { display: grid; gap: 11px; background: #202224; border: 1px solid #3b3e40; padding: 15px; margin-top: 14px; border-radius: 5px; }
+.ops-link-form > label { color: #ededeb; font-weight: 700; font-size: 14px; }
+.ops-link-form > input { width: 100%; min-width: 0; background: #111314; border: 1px solid #55595e; border-radius: 5px; color: #fff; padding: 11px 12px; min-height: 46px; font-size: 16px; }
+.ops-link-form .ops-remember { display: flex; align-items: center; gap: 9px; font-weight: 500; }
+.ops-remember input { accent-color: #c92632; width: 18px; height: 18px; flex-shrink: 0; }
+.ops-form-note { color: #b8b8b7; font-size: 13px; margin: 0; line-height: 1.45; }
+.ops-link-error { margin: 0; padding: 10px; background: #54191f; border: 1px solid #8e343c; color: #ffe1e2; font-size: 14px; line-height: 1.4; }
+.ops-form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ops-neutral { min-height: 44px; border: 1px solid #53575a; background: #282b2e; border-radius: 4px; color: #f4f4f2; cursor: pointer; padding: 10px 14px; font-size: 14px; }
+.ops-neutral:hover { background: #34373a; }
+.ops-launch:focus-visible,.ops-text-button:focus-visible,.ops-neutral:focus-visible,.ops-link-form input:focus-visible,.ops-food-open:focus-visible { outline: 2px solid #ff858a; outline-offset: 3px; }
+@media(max-width:760px) {
+  .ops-directory { padding-top: 10px; }
+  .ops-directory-heading { padding: 16px; gap: 11px; }
+  .ops-tool-heading { padding: 15px; }
+  .ops-directory-heading p,.ops-tool-heading p { font-size: 14px; }
+  .ops-tool-heading h2 { font-size: 18px; }
+  .ops-access-list { padding: 0 12px; }
+  .ops-access-main { align-items: flex-start; }
+  .ops-access-copy h3 { font-size: 16px; }
+  .ops-access-actions { align-self: center; }
+  .ops-launch { padding: 9px 10px; }
+  .ops-food-open { grid-column: 2; justify-self: start; }
+}
+@media(max-width:370px) {
+  .ops-access-main { flex-direction: column; }
+  .ops-access-actions { align-self: stretch; }
+}

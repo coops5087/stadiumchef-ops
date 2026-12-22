@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import OpsLinks from "./ops-links";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
   CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
@@ -10,7 +11,7 @@ import {
 const departments = [
   { name: "CONCESSIONS", description: "Production, pars, stands, ordering, tags, and game-day execution tools.", icon: Sandwich, status: "COMING SOON" },
   { name: "CLUBS", description: "Club production tools, breakout sheets, and service support.", icon: Wine, status: "OPEN", active: true },
-  { name: "SUITES", description: "Suite production, pantry builds, cart organization, and service tools.", icon: CookingPot, status: "COMING SOON" },
+  { name: "SUITES", description: "Hot-box tracking, menu readiness, and team notifications.", icon: CookingPot, status: "OPEN", active: true },
   { name: "CATERING", description: "Banquet production, BEO support, prep organization, and event execution.", icon: Utensils, status: "COMING SOON" },
 ];
 
@@ -31,7 +32,7 @@ const sharedNavigation = [
   ["Event Calendar", CalendarDays], ["Photo Dump", Camera], ["Food Safety", ShieldCheck],
 ] as const;
 
-type Screen = "dashboard" | "clubs";
+type Screen = "dashboard" | "clubs" | "suites" | "food-safety";
 type IconType = typeof Home;
 
 function SidebarItem({ label, Icon, active = false, onClick }: { label: string; Icon: IconType; active?: boolean; onClick?: () => void }) {
@@ -46,10 +47,10 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         <div className="brand-ops">OPS</div>
       </div>
       <nav className="sidebar-nav">
-        {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Clubs" && screen === "clubs")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Clubs" ? () => setScreen("clubs") : undefined} />)}
+        {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
@@ -59,7 +60,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <div className="section-title"><span className="chevrons">»</span><span>{children}</span><div className="section-line" /></div>;
 }
 
-function Dashboard({ openClubs }: { openClubs: () => void }) {
+function Dashboard({ openClubs, openSuites, openFoodSafety }: { openClubs: () => void; openSuites: () => void; openFoodSafety: () => void }) {
   return (
     <section className="main-content">
       <header className="hero">
@@ -69,11 +70,11 @@ function Dashboard({ openClubs }: { openClubs: () => void }) {
       </header>
       <SectionTitle>DEPARTMENTS</SectionTitle>
       <div className="department-grid">
-        {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
+        {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
       </div>
       <SectionTitle>SHARED TOOLS</SectionTitle>
       <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p><div className="coming-soon">COMING SOON <ChevronRight size={16} /></div></article>; })}</div>
-      <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY DOCUMENTS</h2><p>Quick access to food safety forms, logs, SOPs, and compliance documents.</p></div><div className="food-safety-status">COMING SOON <ChevronRight size={20} /></div></section>
+      <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY</h2><p>Temperature log capture, location archives, and manager review.</p></div><button className="ops-food-open" onClick={openFoodSafety}>OPEN <ChevronRight size={20}/></button></section>
     </section>
   );
 }
@@ -131,5 +132,6 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
 
 export default function HomePage() {
   const [screen, setScreen] = useState<Screen>("dashboard");
-  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen} />{screen === "dashboard" ? <Dashboard openClubs={() => setScreen("clubs")} /> : <ClubsBuilder goBack={() => setScreen("dashboard")} />}</main>;
+  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen} />{screen === "dashboard" ? <Dashboard openClubs={() => setScreen("clubs")} openSuites={() => setScreen("suites")} openFoodSafety={() => setScreen("food-safety")} /> : screen === "clubs" ? <ClubsBuilder goBack={() => setScreen("dashboard")} /> : <OpsLinks section={screen} goBack={() => setScreen("dashboard")} />}</main>;
 }
+
