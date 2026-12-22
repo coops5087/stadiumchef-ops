@@ -1,4 +1,2 @@
-import HomePage from "../page";
-export default function ActivatePage() {
-  return <HomePage/>;
-}
+import { redirect } from "next/navigation";
+export default function ActivatePage(){redirect("/");}

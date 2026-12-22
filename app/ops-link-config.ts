@@ -1,7 +1,7 @@
 // A directory of public app origins and their existing role-specific URL shapes.
 // Never put access keys or complete private links in this file or the repository.
 export type LinkId =
-  | "push-crew" | "push-manager" | "push-owner"
+  | "push-crew" | "push-manager"
   | "food-team" | "food-chef" | "temp-capture" | "temp-review";
 
 export type LinkSpec = {
@@ -38,16 +38,10 @@ export const links: Record<LinkId, LinkSpec> = {
     validate: url => simple("scan", key)(url) || fragment("/scan","crew")(url),
   },
   "push-manager": {
-    id: "push-manager", role: "Manager", title: "Live tracker",
+    id: "push-manager", role: "Manager", title: "Suites Live Tracker",
     description: "View hot-box departures, arrivals and trip history.",
     origin: pushOrigin, format: "Paste your view-only manager tracker link.",
     validate: url => simple("dashboard", key)(url) || fragment("/dashboard","view")(url) || fragment("/","view")(url),
-  },
-  "push-owner": {
-    id: "push-owner", role: "Owner", title: "Owner controls",
-    description: "Manage events, access links and tracking settings.",
-    origin: pushOrigin, format: "Paste your private owner dashboard link.",
-    validate: url => fragment("/dashboard","owner")(url) || fragment("/","owner")(url) || fragment("/access","owner")(url),
   },
   "food-team": {
     id: "food-team", role: "Staff", title: "Team readiness",
@@ -74,6 +68,12 @@ export const links: Record<LinkId, LinkSpec> = {
     validate: simple("review", privateSegment),
   },
 };
+
+export const protectedLinkIds: readonly LinkId[] = ["push-manager", "food-chef", "temp-review"];
+export const isProtectedLink = (id: LinkId) => protectedLinkIds.includes(id);
+export function isLinkId(id: string): id is LinkId {
+  return Object.prototype.hasOwnProperty.call(links,id);
+}
 
 // Check the intended app and role, not whether a private key is currently valid.
 // The original app remains responsible for authorization and revocation.
