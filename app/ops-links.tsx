@@ -10,7 +10,7 @@ function AccessTile({ id }: { id: LinkId }) {
   const AccessIcon = locked ? LockKeyhole : LockKeyholeOpen;
 
   return (
-    <a className="ops-access-tile" href={"/api/hub/launch/" + id} rel="noreferrer">
+    <a className="ops-access-tile" href={id === "food-team" ? "/game-day-builds" : "/api/hub/launch/" + id} rel="noreferrer">
       <div className="ops-tile-meta">
         <span className="ops-role">{item.role}</span>
         <span className={`ops-access-status ${locked ? "is-protected" : "is-open"}`}>
