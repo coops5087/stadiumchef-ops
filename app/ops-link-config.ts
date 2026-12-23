@@ -32,7 +32,7 @@ const fragment = (path: string, role: string) => (url: URL) => {
 
 export const links: Record<LinkId, LinkSpec> = {
   "push-crew": {
-    id: "push-crew", role: "Staff", title: "Crew sign-off",
+    id: "push-crew", role: "Staff", title: "Open Hot Box Tracker",
     description: "Dispatch and receive hot boxes from your assigned crew QR.",
     origin: pushOrigin, format: "Paste your crew QR access or saved scan link.",
     validate: url => simple("scan", key)(url) || fragment("/scan","crew")(url),
@@ -44,25 +44,25 @@ export const links: Record<LinkId, LinkSpec> = {
     validate: url => simple("dashboard", key)(url) || fragment("/dashboard","view")(url) || fragment("/","view")(url),
   },
   "food-team": {
-    id: "food-team", role: "Staff", title: "Team readiness",
+    id: "food-team", role: "Staff", title: "Open Game Day Builds",
     description: "See which menu items are ready and manage food-ready alerts.",
     origin: foodOrigin, format: "Paste your Food Ready team access link.",
     validate: simple("team", key),
   },
   "food-chef": {
-    id: "food-chef", role: "Chef", title: "Chef controls",
+    id: "food-chef", role: "Chef", title: "Chef Controls",
     description: "Mark menu items ready and trigger registered team alerts.",
     origin: foodOrigin, format: "Paste your Food Ready chef access link.",
     validate: simple("chef", key),
   },
   "temp-capture": {
-    id: "temp-capture", role: "Staff", title: "Temperature capture",
+    id: "temp-capture", role: "Staff", title: "Temperature Capture",
     description: "Photograph and submit temperature logs by location.",
     origin: tempOrigin, format: "Paste your assigned temperature capture link.",
     validate: simple("capture", privateSegment),
   },
   "temp-review": {
-    id: "temp-review", role: "Manager", title: "Temperature review",
+    id: "temp-review", role: "Manager", title: "Temperature Review",
     description: "Search, view and download archived temperature log photos.",
     origin: tempOrigin, format: "Paste your private manager temperature review link.",
     validate: simple("review", privateSegment),
