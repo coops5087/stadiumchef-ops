@@ -6,7 +6,7 @@ export default function Page(){
     <header className="ops-directory-heading"><div className="ops-tool-icon"><FileText size={29}/></div><h1>CULINARY DOCUMENTS</h1></header>
     <div style={{display:"grid",gap:12}}>
       <a className="doc-category" href="/culinary-documents/cart-tags"><div className="ops-tool-icon"><Tags size={25}/></div><strong>Cart Tags</strong><ChevronRight size={23}/></a>
-      <a className="doc-category" href="https://app.smartsheet.com/dashboards/QMCrv6Vc4HR2rpcMQhMv8MxG2C6RwxwR2GcfJ2P1" target="_blank" rel="noopener noreferrer"><div className="ops-tool-icon"><FileSpreadsheet size={25} aria-hidden="true"/></div><strong>Smartsheet Dashboard</strong><ExternalLink size={23} aria-hidden="true"/></a>
+      <a className="doc-category" href="https://app.smartsheet.com/dashboards/QMCrv6Vc4HR2rpcMQhMv8MxG2C6RwxwR2GcfJ2P1" target="_blank" rel="noopener noreferrer"><div className="ops-tool-icon"><FileSpreadsheet size={25} aria-hidden="true"/></div><strong>The Heartbeat</strong><ExternalLink size={23} aria-hidden="true"/></a>
     </div>
   </main>;
 }
