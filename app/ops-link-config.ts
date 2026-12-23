@@ -56,13 +56,13 @@ export const links: Record<LinkId, LinkSpec> = {
     validate: simple("chef", key),
   },
   "temp-capture": {
-    id: "temp-capture", role: "Staff", title: "Temperature Capture",
+    id: "temp-capture", role: "Staff", title: "Temperature Log Capture",
     description: "Photograph and submit temperature logs by location.",
     origin: tempOrigin, format: "Paste your assigned temperature capture link.",
     validate: simple("capture", privateSegment),
   },
   "temp-review": {
-    id: "temp-review", role: "Manager", title: "Temperature Review",
+    id: "temp-review", role: "Manager", title: "Temperature Log Review",
     description: "Search, view and download archived temperature log photos.",
     origin: tempOrigin, format: "Paste your private manager temperature review link.",
     validate: simple("review", privateSegment),
