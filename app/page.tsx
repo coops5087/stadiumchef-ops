@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import OpsLinks from "./ops-links";
+import OneSheetButton from "./one-sheet-button";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
   CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
@@ -50,7 +51,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : undefined} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
@@ -64,7 +65,7 @@ function Dashboard({ openClubs, openSuites, openFoodSafety }: { openClubs: () =>
   return (
     <section className="main-content">
       <header className="hero">
-        <div className="hero-copy"><div className="welcome">WELCOME BACK,</div><h1>MERCEDES-BENZ STADIUM<br />CULINARY DEPARTMENT</h1><p>One home for the tools that support<br />Concessions, Clubs, Suites, and Catering.</p><div className="hero-underline" /></div>
+        <div className="hero-copy"><div className="welcome">WELCOME BACK,</div><h1>MERCEDES-BENZ STADIUM<br />CULINARY DEPARTMENT</h1><OneSheetButton /></div>
         <div className="hero-design" />
         <div className="user-area"><div className="notification"><Bell size={24} /><span>3</span></div><div className="avatar">CM</div><span className="user-name">Culinary Department</span><span className="user-arrow">⌄</span></div>
       </header>
@@ -73,7 +74,7 @@ function Dashboard({ openClubs, openSuites, openFoodSafety }: { openClubs: () =>
         {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
       </div>
       <SectionTitle>SHARED TOOLS</SectionTitle>
-      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p><div className="coming-soon">COMING SOON <ChevronRight size={16} /></div></article>; })}</div>
+      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{item.name === "EVENT CALENDAR" ? <a className="open-button" href="/event-calendar">OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
       <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY</h2><p>Temperature log capture, location archives, and manager review.</p></div><button className="ops-food-open" onClick={openFoodSafety}>OPEN <ChevronRight size={20}/></button></section>
     </section>
   );

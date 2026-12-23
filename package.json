@@ -8,9 +8,11 @@
     "start": "next start"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "exceljs": "4.4.0",
     "lucide-react": "latest",
     "next": "latest",
+    "pdf-parse": "^2.4.5",
     "react": "latest",
     "react-dom": "latest"
   },
