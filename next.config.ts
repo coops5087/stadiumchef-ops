@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdf-parse", "pdfjs-dist", "@napi-rs/canvas"],
   outputFileTracingIncludes: {
     "/api/one-sheet/owner": pdfRuntime,
-    "/api/document-preview/**": pdfRuntime
+    "/api/document-preview/**": pdfRuntime,
+    "/cost-a-menu/[[...part]]": ["./app/cost-a-menu/_module/**/*"]
   }
 };
 export default nextConfig;
