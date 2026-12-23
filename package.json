@@ -13,6 +13,7 @@
     "exceljs": "4.4.0",
     "lucide-react": "latest",
     "next": "latest",
+    "pdf-lib": "1.17.1",
     "pdf-parse": "^2.4.5",
     "react": "latest",
     "react-dom": "latest"

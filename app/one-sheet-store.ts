@@ -1,9 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
+import { PDFDocument } from "pdf-lib";
+import { eventPDF } from "./one-sheet-split";
 import type { EventPublication, EventSheet } from "./one-sheet-types";
 
-type Manifest = EventPublication & { pathname: string };
+type Manifest = EventPublication & { pathname: string; eventFiles?: Record<string,string> };
 const CURRENT = "one-sheets/current.json";
 const privateAccess = { access: "private" as const };
 export async function currentSheet(): Promise<Manifest | null> {
@@ -22,7 +24,17 @@ export function publicPublication(data: Manifest | null): EventPublication | nul
 export async function publishSheet(file: File, events: EventSheet[]) {
   const version = randomUUID(), pathname = "one-sheets/" + version + ".pdf";
   await put(pathname, file, { ...privateAccess, contentType: "application/pdf" });
-  const data: Manifest = { events, pathname, version, publishedAt: new Date().toISOString() };
+  const source = await PDFDocument.load(await file.arrayBuffer());
+  const starts = [...new Set(events.map(event => event.page))];
+  const eventFiles: Record<string,string> = {};
+  // Create independent event PDFs, including any continuation pages up to the next event.
+  for (const page of starts) {
+    const destination = "one-sheets/" + version + "-event-" + page + ".pdf";
+    const bytes = await eventPDF(source,events,page);
+    await put(destination,bytes,{...privateAccess,contentType:"application/pdf"});
+    eventFiles[String(page)] = destination;
+  }
+  const data: Manifest = { events, pathname, eventFiles, version, publishedAt: new Date().toISOString() };
   // Commit the new pointer only after the whole PDF is stored.
   await put(CURRENT, JSON.stringify(data), {
     ...privateAccess, contentType: "application/json", allowOverwrite: true, cacheControlMaxAge: 60
