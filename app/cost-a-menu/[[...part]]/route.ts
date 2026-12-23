@@ -28,39 +28,35 @@ const commonCss=`
 `;
 function shell(title:string,body:string){return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' | Stadium Ops</title><style>'+commonCss+'</style></head><body><main><div class="brand">STADIUM <b>OPS</b></div>'+body+'</main></body></html>';}
 function loginPage(req:NextRequest,status=200){
- const target=req.nextUrl.searchParams.get("next")==="admin"?"admin":"menu";
+ const target="admin";
  const error=req.nextUrl.searchParams.get("error");
- return html(shell("Cost a Menu Sign In",'<div class="nav"><a href="/">← BACK TO DASHBOARD</a></div>'+preview()+'<section class="panel"><h1>'+(target==="admin"?"Vendor Price Administration":"Cost a Menu")+'</h1><p>'+(target==="admin"?"Administrator access only.":"Sign in to access culinary costing and vendor prices.")+'</p>'+(error?'<p class="error" role="alert">'+(error==="limit"?"Too many attempts. Try again in 10 minutes.":error==="unavailable"?"Sign-in service unavailable. Please try again.":"Incorrect password or insufficient access.")+'</p>':'')+'<form method="post" action="/cost-a-menu/api/login"><input type="hidden" name="next" value="'+target+'"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" autofocus><button class="action" type="submit">Sign in</button></form></section>'),status);
+ return html(shell("Cost a Menu Sign In",'<div class="nav"><a href="/cost-a-menu">← BACK TO COST A MENU</a></div>'+preview()+'<section class="panel"><h1>Costing Administration</h1><p>Enter your administrator password to upload prices or delete shared items.</p>'+(error?'<p class="error" role="alert">'+(error==="limit"?"Too many attempts. Try again in 10 minutes.":error==="unavailable"?"Sign-in service unavailable. Please try again.":"Incorrect password or insufficient access.")+'</p>':'')+'<form method="post" action="/cost-a-menu/api/login"><input type="hidden" name="next" value="'+target+'"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" autofocus><button class="action" type="submit">Sign in</button></form></section>'),status);
 }
-const blocked=()=>html(shell("Access restricted",'<div class="nav"><a href="/cost-a-menu">← BACK</a></div><section class="panel"><h1>Administrator access required</h1><p>Only an administrator can update vendor prices.</p><a href="/cost-a-menu/login?next=admin">Sign in as administrator →</a></section>'),403);
-const unavailable=()=>html(shell("Cost a Menu",'<div class="nav"><a href="/">← BACK TO DASHBOARD</a></div><section class="panel"><h1>Cost a Menu</h1><p>Secure costing access is not configured for this environment.</p></section>'),503);
+const unavailable=()=>html(shell("Cost a Menu",'<div class="nav"><a href="/">← BACK TO DASHBOARD</a></div><section class="panel"><h1>Cost a Menu</h1><p>Costing is not configured for this environment.</p></section>'),503);
 const toLogin=(req:NextRequest,admin=false)=>redirect(req,"/cost-a-menu/login"+(admin?"?next=admin":""));
 
 export async function GET(req:NextRequest,ctx:Ctx){
  const part=(await ctx.params).part||[], action=part.join("/");
  if(!configured())return action.startsWith("api/")||action.startsWith("assets/")?json({error:"Costing unavailable."},503):unavailable();
  const r=role(req);
- if(action==="login"){if(r&&(req.nextUrl.searchParams.get("next")!=="admin"||r==="admin"))return redirect(req,req.nextUrl.searchParams.get("next")==="admin"?"/cost-a-menu/admin":"/cost-a-menu");return loginPage(req);}
+ if(action==="login"){if(r==="admin")return redirect(req,"/cost-a-menu/admin");return loginPage(req);}
  if(action===""||action==="admin"){
-   if(!r)return toLogin(req,action==="admin");
    if(action==="admin"){
-     if(r!=="admin")return blocked();
+     if(r!=="admin")return toLogin(req,true);
      let current="No price list has been uploaded.";
      try{const p=await getPrices();if(p.data.rows.length)current=p.data.rows.length.toLocaleString()+" items · Vendor "+(p.data.asOf.weekly||"date unavailable")+" · MOG "+(p.data.asOf.mog||"date unavailable");}catch{current="Could not connect to private storage. Try again.";}
      return html(shell("Vendor Price Administration",'<div class="nav"><a href="/cost-a-menu">← BACK TO COST A MENU</a><form method="POST" action="/cost-a-menu/api/logout"><button class="small" type="submit">Sign out</button></form></div>'+preview()+'<section class="panel"><h1>Vendor Price Administration</h1><p>Upload the current weekly vendor price sheet and MOG price list together. The MOG price takes precedence. The existing list is kept if validation fails.</p><p id="current" class="status">'+esc(current)+'</p><form id="upload"><label for="weekly">Weekly vendor price sheet</label><input id="weekly" type="file" accept=".xlsx" required><label for="mog">MOG price list</label><input id="mog" type="file" accept=".xlsx" required><p class="muted">Choose the two .xlsx files (up to 16 MB each). Spreadsheets are staged privately and the processed list is stored securely.</p><button class="action" id="publish" type="submit">Publish vendor prices</button></form><p class="status" role="status" id="upload-status">Ready for upload.</p></section><script src="/cost-a-menu/assets/admin-client.js" defer></script>'));
    }
-   const body=(await readFile(join(assets,"index.html"),"utf8")).replace("<!--ADMIN_LINK-->",r==="admin"?'<a class="admin-link" href="/cost-a-menu/admin">Manage vendor prices →</a>':"").replace("<!--PREVIEW-->",preview());
+   const body=(await readFile(join(assets,"index.html"),"utf8")).replace("<!--ADMIN_LINK-->",r==="admin"?'<a class="admin-link" href="/cost-a-menu/admin">Manage vendor prices →</a>':"").replace("<!--ADMIN_LOGOUT-->",r==="admin"?'<form method="POST" action="/cost-a-menu/api/logout"><button type="submit">Lock admin</button></form>':"").replace("<!--ADMIN_FLAG-->",r==="admin"?'data-admin="true"':"").replace("<!--PREVIEW-->",preview());
    return html(body);
  }
  if(action.startsWith("assets/")){
-   if(!r)return json({error:"Sign in required."},401);
    const f=part.length===2?part[1]:"";
    if(!["costing.js","prices.js","client.js","admin-client.js"].includes(f))return json({error:"Not found."},404);
    if(f==="admin-client.js"&&r!=="admin")return json({error:"Administrator access required."},403);
    return new NextResponse(await readFile(join(assets,f),"utf8"),{headers:{...secureHeaders,"Content-Type":"application/javascript; charset=utf-8"}});
  }
  if(action==="api/prices"||action==="api/recipes"){
-   if(!r)return json({error:"Sign in required."},401);
    try{return json(action==="api/prices"?(await getPrices()).data:(await getRecipes()).data);}
    catch{return json({error:"Private storage unavailable. Try again."},503);}
  }
@@ -77,22 +73,24 @@ export async function POST(req:NextRequest,ctx:Ctx){
  if(action==="api/login"){
    if(Number(req.headers.get("content-length")||0)>4096||!req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded"))return json({error:"Invalid sign-in request."},400);
    const raw=await req.text();if(raw.length>4096)return json({error:"Invalid sign-in request."},400);
-   const data=new URLSearchParams(raw),admin=data.get("next")==="admin";
+   const data=new URLSearchParams(raw),admin=true;
    try{
      if(!await limitLogin(loginKey(req)))return authError(req,admin,"limit");
      const r=await login(data.get("password"));
-     if(!r||(admin&&r!=="admin"))return authError(req,admin,"invalid");
-     const res=redirect(req,admin?"/cost-a-menu/admin":"/cost-a-menu");res.cookies.set(COOKIE,makeSession(r),cookieSettings(AGE));return res;
+     if(r!=="admin")return authError(req,admin,"invalid");
+     const res=redirect(req,"/cost-a-menu/admin");res.cookies.set(COOKIE,makeSession(r),cookieSettings(AGE));return res;
    }catch{return authError(req,admin,"unavailable");}
  }
  if(action==="api/logout"){
-   const res=redirect(req,"/cost-a-menu/login");res.cookies.set(COOKIE,"",cookieSettings(0));
+   const res=redirect(req,"/cost-a-menu");res.cookies.set(COOKIE,"",cookieSettings(0));
    if(mode()==="production")res.cookies.set(OWNER_COOKIE,"",{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:0});return res;
  }
  const r=role(req);
- if(!r)return json({error:"Sign in required."},401);
  if(action==="api/recipes"){
-   try{return json(await mutate(await smallJson(req,200_000)));}
+   try{const body=await smallJson(req,200_000);
+     if(body?.op==="delete"&&r!=="admin")return json({error:"Only an administrator can delete shared items."},403);
+     if(!await limitLogin(loginKey(req,"recipes"),200))return json({error:"Too many saved-item updates. Please try again shortly."},429);
+     return json(await mutate(body));}
    catch(e){return e instanceof Conflict?json({error:e.message},409):e instanceof Invalid?json({error:e.message},400):json({error:"Unable to save to the shared list. Your draft was not saved."},503);}
  }
  if(action==="api/stage"||action==="api/publish"){

@@ -4,12 +4,12 @@ const C=MBSCosting,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(
  SRC={S:'Sysco',P:'Sysco Produce',R:'Royal',G:'GFI',H:'Halperns',N:'Fortune',F:'FreshPoint',T:'Tropical'},VEN={all:'All vendors',G:'GFI',SP:'Sysco',R:'Royal',H:'Halperns',NFT:'Others'},BU={wz:'oz',fz:'fl oz',ea:'each'},
  UN={oz:['wz',1],lb:['wz',16],each:['ea',1],'fl oz':['fz',1],tsp:['fz',1/6],Tbsp:['fz',.5],cup:['fz',8],pint:['fz',16],quart:['fz',32],gallon:['fz',128],gram:['wz',.03527]};
 const blank=()=>({t:'',q:'',u:'oz',y:'100',src:null,per:'',by:'',hp:'',note:''}),fresh0=()=>({one:1,name:'',y:'1',price:'',edit:'',rows:[]});
+const admin=document.body.dataset.admin==="true";
 const S={mine:Object.create(null),d:fresh0(),v:"all",del:null,version:"",editVersion:"",busy:false,loaded:false};
 let prices={asOf:{weekly:"",mog:""},rows:[]},E;
 const keep=()=>{},engine=()=>{E=C.Engine({recipes:{},map:{}},prices,{recipes:S.mine})},note=(id,t)=>{$(id).textContent=t;$(id).hidden=!t};
 async function api(action,body){
  const response=await fetch('/cost-a-menu/api/'+action,body===undefined?{cache:'no-store',credentials:'same-origin'}:{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify(body)});
- if(response.status===401){location.replace('/cost-a-menu/login');throw new Error('Your session expired. Sign in again.')}
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(data.error||'Unable to connect. Try again.');
  return data;
@@ -53,7 +53,7 @@ function drawHits(){const q=$('find').value;if(C.key(q).length<3){$('hits').inne
 const vend=()=>$('vend').innerHTML=Object.entries(VEN).map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===S.v}">${n}</button>`).join('');
 const cost1=k=>{const c=E.cost(k);return c.batch/(S.mine[k].comp?num(S.mine[k].yv)||1:S.mine[k].y)};
 function list(){const q=C.key($('rq').value),k=Object.keys(S.mine).filter(x=>C.key(x).includes(q)).sort((a,b)=>a.replace(/^[A-Z]{3}-/,'').localeCompare(b.replace(/^[A-Z]{3}-/,'')));
- $('list').innerHTML=k.map(n=>{const r=S.mine[n],c=cost1(n),miss=E.cost(n).missing.length;return`<div class="it"><div><button class="link nm" data-open="${esc(n)}">${esc(n)}</button>${miss?'<div class="sub bad">An ingredient needs a price</div>':''}</div><div class="n">${usd(c)}<div class="sub">${r.comp?'per '+esc(r.yu):r.price?(c/r.price*100).toFixed(1)+'%':'no price'}</div></div><button class="link" data-del="${esc(n)}" aria-label="Delete ${esc(n)}">${S.del===n?'Sure?':'Delete'}</button></div>`}).join('')||`<p class="sub">${q?'No saved item by that name.':'Nothing saved yet.'}</p>`}
+ $('list').innerHTML=k.map(n=>{const r=S.mine[n],c=cost1(n),miss=E.cost(n).missing.length;return`<div class="it"><div><button class="link nm" data-open="${esc(n)}">${esc(n)}</button>${miss?'<div class="sub bad">An ingredient needs a price</div>':''}</div><div class="n">${usd(c)}<div class="sub">${r.comp?'per '+esc(r.yu):r.price?(c/r.price*100).toFixed(1)+'%':'no price'}</div></div>${admin?`<button class="link" data-del="${esc(n)}" aria-label="Delete ${esc(n)}">${S.del===n?'Sure?':'Delete'}</button>`:""}</div>`}).join('')||`<p class="sub">${q?'No saved item by that name.':'Nothing saved yet.'}</p>`}
 async function save(){if(S.busy||!S.loaded)return;const d=S.d,name=d.name.trim(),y=num(d.y),old=d.edit&&S.mine[d.edit];if(!name)return note('msg','Give the item a name.');if(!(y>0))return note('msg','Enter how many it makes.');if(!d.rows.length)return note('msg','Add at least one ingredient.');
  const clash=Object.keys(S.mine).find(k=>C.key(k)===C.key(name));if(clash&&clash!==d.edit)return note('msg','You already saved an item called '+clash+'. Open it below, or use a different name.');
  const s=d.rows.map(solve),b=s.findIndex(o=>!o.ing);if(b>=0)return note('msg',d.rows[b].t+': '+s[b].need);
@@ -72,11 +72,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.s||b.id==='hand'){const r=blank();if(d.s){const x=E.idx.get(d.s+':'+MBSPrices.norm(d.i)),k=x[5]==='C'&&C.pack(x[3]);r.t=x[2];r.src={s:d.s,i:d.i};if(k&&k.m!=='wz')r.u=BU[k.m]}else{r.t=$('find').value.trim();r.src={hand:1};r.u='each'}R.push(r);keep();$('find').value='';drawHits();draw((r.src.hand?'hp-':'q-')+(R.length-1))}
  else if(d.rm){R.splice(d.rm,1);keep();draw();$('find').focus()}
  else if(d.open){if(S.busy)return;const r=S.mine[d.open];if(!r)return;S.editVersion=S.version;S.d={one:1,name:d.open,y:String(r.yv??r.y),price:r.price??'',edit:d.open,rows:JSON.parse(JSON.stringify(r.rows))};keep();note('msg','');draw();scrollTo(0,0);$('name').focus({preventScroll:true})}
- else if(d.del){if(S.busy)return;if(S.del!==d.del){S.del=d.del;list();return}S.del=null;try{await share({op:'delete',name:d.del,version:S.version});if(S.d.edit===d.del){S.d.edit='';S.editVersion='';keep()}engine();draw();list();note('msg',d.del+' was removed from the shared list.')}catch(e){note('msg',e.message);await refreshList(true)}}});
+ else if(d.del){if(!admin||S.busy)return;if(S.del!==d.del){S.del=d.del;list();return}S.del=null;try{await share({op:'delete',name:d.del,version:S.version});if(S.d.edit===d.del){S.d.edit='';S.editVersion='';keep()}engine();draw();list();note('msg',d.del+' was removed from the shared list.')}catch(e){note('msg',e.message);await refreshList(true)}}});
 
 (async()=>{vend();engine();draw();$('save').disabled=true;
  try{const [p,r]=await Promise.all([api('prices'),api('recipes')]);prices=p;S.loaded=true;setShared(r);all();$('save').disabled=false;$('sync').textContent='Shared list connected';}
- catch(e){$('fresh').textContent='Could not load the protected pricing or shared items.';note('msg',e.message+' Reload to retry.');return}
+ catch(e){$('fresh').textContent='Could not load vendor pricing or shared items.';note('msg',e.message+' Reload to retry.');return}
  setInterval(()=>{if(document.visibilityState==='visible')refreshList(true)},20000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshList(true)});
 })();

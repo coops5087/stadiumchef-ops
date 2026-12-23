@@ -5,7 +5,7 @@ import { isOwnerSession, verifyOwnerPassword, OWNER_COOKIE } from "../../one-she
 
 export const COOKIE = "stadium_costing_session";
 export const AGE = 8 * 60 * 60;
-export type Role = "chef" | "admin";
+export type Role = "admin";
 const secret = () => process.env.COSTING_SESSION_SECRET || "";
 const hashFormat = (x: string) => /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{86}$/.test(x);
 export function mode() {
@@ -16,7 +16,6 @@ export function mode() {
 }
 export function configured() {
   return !!mode() && /^[A-Za-z0-9_-]{43,128}$/.test(secret()) &&
-    hashFormat(process.env.COSTING_CHEF_HASH || "") &&
     (mode() === "preview" ? hashFormat(process.env.COSTING_ADMIN_HASH || "") : hashFormat(process.env.ONE_SHEET_OWNER_PASSWORD_HASH || ""));
 }
 function equal(x: Buffer, y: Buffer) { return x.length === y.length && timingSafeEqual(x,y); }
@@ -35,8 +34,8 @@ export function makeSession(role: Role) {
 }
 export async function login(password: unknown): Promise<Role | null> {
   if (!configured() || typeof password !== "string" || password.length < 1 || password.length > 128) return null;
-  const [chef,admin] = await Promise.all([check(password,process.env.COSTING_CHEF_HASH!),mode()==="preview"?check(password,process.env.COSTING_ADMIN_HASH!):verifyOwnerPassword(password)]);
-  return admin ? "admin" : chef ? "chef" : null;
+  const admin=mode()==="preview"?await check(password,process.env.COSTING_ADMIN_HASH!):await verifyOwnerPassword(password);
+  return admin ? "admin" : null;
 }
 export function role(req: NextRequest): Role | null {
   if (!configured()) return null;
@@ -44,7 +43,7 @@ export function role(req: NextRequest): Role | null {
   const value=req.cookies.get(COOKIE)?.value;
   if (!value) return null;
   const [r,expiry,nonce,sig,...rest]=value.split(".");
-  if (rest.length || (r!=="chef"&&r!=="admin") || !/^\d+$/.test(expiry) || !/^[A-Za-z0-9_-]{32}$/.test(nonce||"") || !/^[A-Za-z0-9_-]{43}$/.test(sig||"")) return null;
+  if (rest.length || r!=="admin" || !/^\d+$/.test(expiry) || !/^[A-Za-z0-9_-]{32}$/.test(nonce||"") || !/^[A-Za-z0-9_-]{43}$/.test(sig||"")) return null;
   const now=Math.floor(Date.now()/1000), exp=Number(expiry);
   return exp>now && exp<=now+AGE && equal(Buffer.from(sig),Buffer.from(sign(r+"."+expiry+"."+nonce))) ? r : null;
 }
@@ -55,4 +54,4 @@ export function requestOrigin(req: NextRequest) {
     return origin.host === host && (origin.protocol==="https:" || (origin.protocol==="http:" && ["localhost","127.0.0.1"].includes(origin.hostname)));
   } catch { return false; }
 }
-export const loginKey=(req: NextRequest)=>createHmac("sha256",secret()).update("attempt:"+((req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim())+":"+Math.floor(Date.now()/600000)).digest("hex");
+export const loginKey=(req: NextRequest,action="login")=>createHmac("sha256",secret()).update("attempt:"+action+":"+((req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim())+":"+Math.floor(Date.now()/600000)).digest("hex");

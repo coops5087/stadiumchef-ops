@@ -21,11 +21,11 @@ export async function write(key:string,data:unknown,etag:string|null) {
     return await put(path(key),JSON.stringify(data),{access:"private",contentType:"application/json",addRandomSuffix:false,cacheControlMaxAge:60,...(key.startsWith("attempts/")?{ttlDays:1}:{}),...(etag?{ifMatch:etag,allowOverwrite:true}:{allowOverwrite:false})});
   }catch(e){if(e instanceof BlobPreconditionFailedError || (e instanceof Error && /already exists|precondition/i.test(e.message)))throw new Conflict("Another update was saved. Refresh and try again.");throw e;}
 }
-export async function limitLogin(key:string) {
+export async function limitLogin(key:string,maximum=8) {
   const file="attempts/"+key+".json";
   for(let i=0;i<3;i++){
     const v=await read(file,{count:0});
-    if(v.data.count>=8)return false;
+    if(v.data.count>=maximum)return false;
     try{await write(file,{count:v.data.count+1},v.etag);return true;}catch(e){if(!(e instanceof Conflict))throw e;}
   }
   return false;
