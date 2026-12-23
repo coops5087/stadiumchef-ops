@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, BellRing, ChevronRight, ClipboardCheck, CookingPot, LockKeyhole, LockKeyholeOpen, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, ChevronRight, ClipboardCheck, CookingPot, LockKeyhole, LockKeyholeOpen, ShieldCheck, Truck, FileText, ThermometerSun, Snowflake, BookOpen, type LucideIcon } from "lucide-react";
+import { foodSafetyDocuments } from "./food-safety-documents";
 import { links, isProtectedLink, type LinkId } from "./ops-link-config";
 
 function AccessTile({ id }: { id: LinkId }) {
@@ -44,6 +45,26 @@ function ToolGroup({ name, accent, Icon, ids }: {
   );
 }
 
+const safetyIcons = { "hot-holding": ThermometerSun, "cold-holding": Snowflake, "temperature-training": BookOpen };
+function FoodSafetyDocuments() {
+  return <section className="ops-tool-group ops-group-safety-documents">
+    <div className="ops-tool-heading">
+      <div className="ops-tool-icon"><FileText size={25} strokeWidth={1.8} aria-hidden="true"/></div>
+      <h2>Food Safety Documents</h2>
+    </div>
+    <div className="ops-access-list food-safety-document-list">
+      {foodSafetyDocuments.map(doc=>{
+        const Icon=safetyIcons[doc.id];
+        return <a key={doc.id} className="ops-access-tile food-safety-doc-tile" style={{"--document-accent":doc.accent} as React.CSSProperties} href={"/document/food-safety/"+doc.id}>
+          <span className="food-safety-doc-icon"><Icon size={24} strokeWidth={1.8} aria-hidden="true"/></span>
+          <span className="food-safety-doc-name"><strong>{doc.title}</strong><small>{doc.format==="xlsx"?"Excel & PDF":"PDF"} · No password</small></span>
+          <ChevronRight size={22} aria-hidden="true"/>
+        </a>;
+      })}
+    </div>
+  </section>;
+}
+
 export default function OpsLinks({ section, goBack }: {
   section: "suites" | "food-safety";
   goBack: () => void;
@@ -64,7 +85,7 @@ export default function OpsLinks({ section, goBack }: {
           <ToolGroup name="Game Day Builds" accent="game-day" Icon={BellRing} ids={["food-team", "food-chef"]} />
         </>
       ) : (
-        <ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} />
+        <><ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} /><FoodSafetyDocuments/></>
       )}
     </section>
   );

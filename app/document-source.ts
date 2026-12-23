@@ -4,9 +4,17 @@ import { getCartTag } from "./cart-tag-store";
 import { currentSheet,currentPdf } from "./one-sheet-store";
 import { splitEventPDF } from "./one-sheet-split";
 import { calendarCurrent } from "./calendar-store";
+import { getFoodSafetyDocument } from "./food-safety-documents";
+import { getFoodSafetyFile } from "./food-safety-store";
 import { formatEventDate } from "./one-sheet-types";
 
 export async function documentDetails(kind:string,id:string){
+  if(kind==="food-safety"){
+    const d=getFoodSafetyDocument(id);
+    if(!d)return null;
+    const url="/api/food-safety-documents/"+d.id;
+    return {title:d.title,name:d.title+".pdf",url,back:"/?section=food-safety",backTitle:"Food Safety",subtitle:d.worksheet?d.worksheet+" worksheet":"",images:undefined as string[]|undefined,initial:1,excelUrl:d.format==="xlsx"?url+"?format=xlsx":undefined,excelName:d.format==="xlsx"?d.name:undefined,worksheet:d.worksheet||undefined};
+  }
   if(kind==="cart-tags"){
     const d=getCartDepartment(id);if(!d)return null;
     return {title:d.name+" Cart Tag",name:d.name+" Cart Tag.pdf",url:"/api/cart-tags/"+d.id,back:"/culinary-documents/cart-tags",backTitle:"Cart Tags",subtitle:"",images:undefined as string[]|undefined,initial:1};
@@ -26,6 +34,10 @@ export async function documentDetails(kind:string,id:string){
 }
 
 export async function documentBytes(kind:string,id:string){
+  if(kind==="food-safety"&&getFoodSafetyDocument(id)){
+    const result=await getFoodSafetyFile(id,"pdf");
+    return result?.statusCode===200?await new Response(result.stream).arrayBuffer():null;
+  }
   if(kind==="cart-tags"&&getCartDepartment(id)){
     const result=await getCartTag(id);
     return result?.statusCode===200?await new Response(result.stream).arrayBuffer():null;
