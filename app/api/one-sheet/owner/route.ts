@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isOwnerSession, newOwnerSession, OWNER_AGE, OWNER_COOKIE, sameOrigin, verifyOwnerPassword } from "../../../one-sheet-auth";
 import { inspectPdf, validateEvents } from "../../../one-sheet-parser";
 import { publishSheet } from "../../../one-sheet-store";
+import { saveCartTag } from "../../../cart-tag-store";
 import { publishCalendar } from "../../../calendar-store";
 import { MAX_PDF_BYTES } from "../../../one-sheet-types";
 
@@ -25,12 +26,13 @@ export async function POST(request: NextRequest) {
     return response;
   }
   if (!isOwnerSession(request.cookies.get(OWNER_COOKIE)?.value)) return err("Please sign in as the owner.",401);
-  if (action !== "inspect" && action !== "publish" && action !== "calendar") return err("Unknown action.");
+  if (action !== "inspect" && action !== "publish" && action !== "calendar" && action !== "cart-tag") return err("Unknown action.");
   if (Number(request.headers.get("content-length") || 0) > MAX_PDF_BYTES+100_000) return err("Choose a PDF under 4 MB.",413);
   try {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) return err("Choose a PDF file.");
+    if (action === "cart-tag") { await saveCartTag(file,String(form.get("department"))); return NextResponse.json({ok:true},{headers}); }
     if (action === "calendar") return NextResponse.json(await publishCalendar(file,String(form.get("firstMonth"))),{headers});
     const inspected = await inspectPdf(file);
     if (action === "inspect") return NextResponse.json(inspected,{headers});

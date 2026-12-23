@@ -1408,3 +1408,24 @@ a:focus-visible {
 .calendar-page-image img {display:block;width:100%;height:100%;object-fit:contain;min-height:0;max-height:100%;user-select:none;}
 .calendar-zoom {position:absolute;bottom:7px;right:7px;display:flex;align-items:center;gap:5px;background:#18191be8;border:1px solid #6a6a6a;border-radius:5px;color:#fff;padding:8px 10px;font-size:12px;}
 @media(max-width:550px){.event-calendar-shell{padding:8px 8px 10px;}.calendar-top{gap:6px;flex-wrap:wrap;}.calendar-top h1{font-size:16px;letter-spacing:0;}.calendar-top h1 svg{display:none;}.calendar-top .back-button{font-size:10px;letter-spacing:0;}.calendar-pdf{padding:8px;font-size:12px;}.calendar-controls{gap:12px;padding:9px 0;}.calendar-controls h2{font-size:18px;}.calendar-controls div{min-width:160px;}.calendar-pages{height:calc(100dvh - 126px);}.calendar-page{padding:4px;}}
+
+/* Culinary document directory */
+.doc-directory {max-width:860px;min-height:100vh;margin:0 auto;padding:20px 20px 46px;}
+.doc-directory .ops-unlock-brand {margin-bottom:12px;}
+.doc-directory .ops-directory-heading {margin-top:0;}
+.doc-directory .ops-directory-heading h1 {font-size:clamp(27px,4vw,41px);}
+.doc-category {display:flex;align-items:center;gap:14px;border:1px solid #794146;border-left:4px solid #de454e;padding:18px;border-radius:6px;background:linear-gradient(115deg,#352023,#171719);text-decoration:none;color:#fff;font-size:20px;}
+.doc-category strong{flex:1;}
+.doc-category>svg{color:#ef797e;}
+.doc-category:hover,.doc-tag-open:hover {background:#302729;}
+.doc-category:focus-visible,.doc-tag-open:focus-visible,.doc-tag-save:focus-visible{outline:2px solid #e9898d;outline-offset:3px;}
+.doc-tag-list {display:grid;gap:12px;}
+.doc-tag-row {display:flex;align-items:center;gap:8px;border:1px solid #434447;border-left:4px solid var(--tag-color);background:#18191a;border-radius:6px;padding-right:12px;overflow:hidden;}
+.doc-tag-open {display:flex;align-items:center;padding:18px 12px 18px 16px;gap:13px;flex:1;min-width:0;text-decoration:none;color:#f7f7f7;}
+.doc-tag-open>svg{flex-shrink:0;color:var(--tag-color);}
+.doc-tag-open>div{display:grid;gap:4px;min-width:0;flex:1;}
+.doc-tag-open strong{font-size:19px;font-weight:800;}
+.doc-tag-open span{font-size:12px;color:#c4c4c6;}
+.doc-tag-save {display:flex;align-items:center;justify-content:center;gap:7px;background:#27292b;border:1px solid #565a5e;border-radius:5px;min-height:44px;padding:9px 12px;color:#eee;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;}
+.doc-tag-save:hover{background:#34373a;}
+@media(max-width:480px){.doc-directory{padding:10px 10px 32px;}.doc-tag-row{padding-right:8px;gap:4px;}.doc-tag-open{padding:15px 7px 15px 11px;gap:9px;}.doc-tag-open strong{font-size:17px;}.doc-tag-save{padding:9px 8px;font-size:12px;}.doc-tag-open>svg:last-child{width:17px;}.doc-category{padding:13px;}}
