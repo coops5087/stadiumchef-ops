@@ -4,7 +4,7 @@ import { isOwnerSession, OWNER_COOKIE } from "./one-sheet-auth";
 import { NextRequest } from "next/server";
 export const CAL_COOKIE = "stadium_calendar_access";
 export const CAL_AGE = 30*24*60*60;
-export const calendarMode = () => process.env.CALENDAR_ACCESS_MODE || "staff";
+export const calendarMode = () => process.env.CALENDAR_ACCESS_MODE || "public";
 const secret = () => (calendarMode()==="manager"?process.env.HUB_MANAGER_PASSWORD_HASH:process.env.CALENDAR_PASSWORD_HASH)||"";
 export const calendarConfigured = () => calendarMode()==="public" || Boolean(secret());
 function equals(a:Buffer,b:Buffer){return a.length===b.length&&timingSafeEqual(a,b)}
