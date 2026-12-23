@@ -115,7 +115,7 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
 
   return (
     <section className="main-content clubs-page">
-      <button className="back-button" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
+      <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
       <div className="clubs-hero"><div className="clubs-kicker">CLUBS DEPARTMENT</div><Wine size={54} strokeWidth={1.35} /><h1>PRODUCTION SHEET BUILDER</h1><p>Upload the completed Clubs master production sheet and create individual breakout tabs for every club space.</p></div>
       <div className="process-steps"><div><strong>1</strong><span>UPLOAD</span><small>Select the master workbook</small></div><div><strong>2</strong><span>BUILD</span><small>Create club-specific tabs</small></div><div><strong>3</strong><span>DOWNLOAD</span><small>Use the finished workbook</small></div></div>
       <div className="builder-panel">
@@ -132,7 +132,8 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
 }
 
 export default function HomePage() {
-  const [screen,setScreen]=useState<Screen>("dashboard");
+  const [screen,setScreenState]=useState<Screen>("dashboard");
+  function setScreen(next:Screen){setScreenState(next);window.scrollTo({top:0,behavior:"instant"});}
   useEffect(()=>{
     const url=new URL(window.location.href);
     const section=url.searchParams.get("section");

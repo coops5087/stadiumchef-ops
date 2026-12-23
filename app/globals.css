@@ -1429,3 +1429,55 @@ a:focus-visible {
 .doc-tag-save {display:flex;align-items:center;justify-content:center;gap:7px;background:#27292b;border:1px solid #565a5e;border-radius:5px;min-height:44px;padding:9px 12px;color:#eee;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;}
 .doc-tag-save:hover{background:#34373a;}
 @media(max-width:480px){.doc-directory{padding:10px 10px 32px;}.doc-tag-row{padding-right:8px;gap:4px;}.doc-tag-open{padding:15px 7px 15px 11px;gap:9px;}.doc-tag-open strong{font-size:17px;}.doc-tag-save{padding:9px 8px;font-size:12px;}.doc-tag-open>svg:last-child{width:17px;}.doc-category{padding:13px;}}
+
+/* A visible, consistent back control, even while scrolling. */
+.persistent-back {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  position:sticky;top:max(8px,env(safe-area-inset-top));z-index:21;
+  min-height:43px;padding:9px 14px;margin-bottom:12px;
+  background:#1b1c1e;border:1px solid #555459;border-radius:6px;
+  color:#f7f7f4;font:inherit;font-size:13px;font-weight:800;
+  letter-spacing:.2px;text-decoration:none;white-space:nowrap;cursor:pointer;
+  box-shadow:0 4px 14px #0005;
+}
+.persistent-back:hover {background:#353638;border-color:#a76b6e;}
+.ops-unlock-shell .persistent-back,.doc-directory .persistent-back {align-self:flex-start;}
+.calendar-top {position:sticky;top:0;z-index:25;background:#111214;}
+.calendar-top .persistent-back {position:static;margin:0;}
+.one-admin-nav {position:sticky;top:max(6px,env(safe-area-inset-top));z-index:21;background:#111214;border-radius:6px;padding:4px;}
+.one-admin-nav .persistent-back {position:static;margin:0;}
+
+/* More substantial section headers; the actions beneath stay dark. */
+.ops-tool-group{--group-tint:#4b1821;--group-outline:#75353c;--group-accent:#fa6b73;--tile-start:#21191b;--tile-end:#161416;}
+.ops-group-game-day{--group-tint:#193951;--group-outline:#395c78;--group-accent:#9ad0f7;--tile-start:#19232d;--tile-end:#14191e;}
+.ops-group-food-safety{--group-tint:#1c493d;--group-outline:#436b5d;--group-accent:#9ad4c2;--tile-start:#192820;--tile-end:#141b18;}
+.ops-tool-heading{padding:17px 18px;background:linear-gradient(105deg,var(--group-tint),var(--group-tint) 45%,#1b1c1e 145%);border-bottom:1px solid var(--group-outline);}
+.ops-access-tile:hover{background:linear-gradient(115deg,var(--tile-start),var(--group-tint));}
+.ops-directory > .ops-tool-group:first-of-type {margin-top:4px;}
+@media(max-width:760px){.ops-tool-heading{padding:13px 12px;}.persistent-back{top:max(6px,env(safe-area-inset-top));min-height:42px;padding:9px 12px;}}
+
+/* Native file sharing and an in-app viewer which retains its own Back control. */
+.pdf-save-wrap{display:flex;flex-direction:column;align-items:flex-end;min-width:0;position:relative;}
+.pdf-save-wrap button{font-family:inherit;cursor:pointer;}
+.pdf-save-wrap button:disabled{opacity:.7;cursor:wait;}
+.pdf-save-feedback{font-size:12px;line-height:1.4;color:#e2dbdc;background:#202224;border:1px solid #46484b;border-radius:4px;padding:8px;max-width:240px;margin:5px 0;}
+.pdf-save-feedback a,.document-preview-error a{color:#ffa4a8;text-decoration:underline;}
+.pdf-save-spinner{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.doc-tag-row:has(.pdf-save-feedback){align-items:flex-start;padding-top:10px;padding-bottom:8px;}
+.doc-tag-row .pdf-save-feedback{max-width:190px;}
+.document-view-shell{max-width:1200px;margin:0 auto;min-height:100dvh;padding:0 14px 48px;}
+.document-toolbar{position:sticky;top:0;z-index:30;background:#111214;border-bottom:1px solid #424346;padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.document-toolbar .persistent-back{position:static;margin:0;}
+.document-toolbar-title{min-width:0;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;}
+.document-toolbar-title>svg{color:#ee656b;flex-shrink:0;}
+.document-toolbar-title small{display:block;color:#c5c2c2;font-size:12px;font-weight:600;margin-top:2px;}
+.document-view-controls{display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 0;}
+.document-view-controls button,.document-view-controls a{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:8px 11px;border:1px solid #494b4e;border-radius:5px;background:#202225;color:#f3f3f3;text-decoration:none;font-size:13px;font-weight:700;cursor:pointer;}
+.document-view-controls button:disabled{opacity:.4;}
+.document-pages{width:100%;overflow-x:auto;text-align:center;background:#121315;padding:10px 0;border-radius:5px;}
+.document-page{max-width:none;display:block;margin:0 auto 12px;scroll-margin-top:90px;min-height:120px;}
+.document-page img{width:100%;max-width:100%;height:auto;display:block;margin:auto;background:white;}
+.document-preview-error{background:#3a2024;color:#fff;padding:12px;}
+@media(min-width:900px){.document-pages{max-width:880px;margin:0 auto;}}
+@media(max-width:550px){.document-view-shell{padding:0 8px 24px;}.document-toolbar{gap:7px;padding:8px 0;align-items:flex-start;}.document-toolbar-title{font-size:14px;gap:4px;padding:7px 2px;}.document-toolbar-title>svg{display:none;}.document-toolbar .persistent-back{min-height:42px;padding:8px 9px;}.document-toolbar .doc-tag-save{padding:8px;}.document-view-controls{gap:5px;flex-wrap:wrap;}.document-view-controls button,.document-view-controls a{padding:7px 8px;font-size:12px;}.doc-tag-row .pdf-save-feedback{max-width:120px;}}

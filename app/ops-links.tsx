@@ -53,11 +53,11 @@ export default function OpsLinks({ section, goBack }: {
 
   return (
     <section className="main-content ops-directory">
-      <button className="back-button" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
-      <header className="ops-directory-heading">
+      <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
+      {!suites && <header className="ops-directory-heading">
         <div className="ops-tool-icon"><Icon size={30} strokeWidth={1.7} aria-hidden="true" /></div>
-        <h1>{suites ? "SUITES" : "FOOD SAFETY"}</h1>
-      </header>
+        <h1>FOOD SAFETY</h1>
+      </header>}
       {suites ? (
         <>
           <ToolGroup name="Suites Hot Box Tracker" accent="hot-box" Icon={Truck} ids={["push-crew", "push-manager"]} />

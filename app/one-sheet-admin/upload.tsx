@@ -54,7 +54,7 @@ export default function OneSheetAdmin({owner,current}: {owner:boolean;current:Ev
   const busy=phase!=="idle";
   return <main className="one-admin-shell">
     <div className="ops-unlock-brand">STADIUM <strong>OPS</strong></div>
-    <div className="one-admin-nav"><a href="/" className="back-button"><ArrowLeft size={17}/> DASHBOARD</a>{owner&&<button className="one-admin-logout" onClick={logout} disabled={busy}>Sign out</button>}</div>
+    <div className="one-admin-nav"><a href="/" className="back-button persistent-back"><ArrowLeft size={17}/> DASHBOARD</a>{owner&&<button className="one-admin-logout" onClick={logout} disabled={busy}>Sign out</button>}</div>
     {!owner?<section className="ops-unlock-card"><div className="ops-tool-icon"><LockKeyhole size={26}/></div><h1>One-Sheet Publisher</h1><p>Owner access only. Enter your private upload password.</p><form onSubmit={login}><label htmlFor="owner-password">Owner password</label><input id="owner-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/>{message&&<div role="alert" className="ops-unlock-error">{message}</div>}<button className="ops-launch" disabled={busy}>{busy?"Signing in…":"Sign in"} <ChevronRight size={18}/></button></form></section>:<>
       <section className="one-admin-card">
         <div className="one-admin-heading"><FileText size={26}/><h1>Culinary One-Sheet</h1></div>
