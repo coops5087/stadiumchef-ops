@@ -1,7 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { get,put } from "@vercel/blob";
-import { PDFParse } from "pdf-parse";
 import { MAX_PDF_BYTES } from "./one-sheet-types";
 const CURRENT="event-calendars/current.json", privateAccess={access:"private" as const};
 export type CalendarMonth={label:string;page:number};
@@ -19,6 +18,7 @@ export async function publishCalendar(file:File,firstMonth:string){
   if(file.size<5||file.size>MAX_PDF_BYTES)throw new Error("Choose a PDF under 4 MB.");
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")throw new Error("Choose a valid PDF file.");
+  const { PDFParse } = await import("pdf-parse");
   const parser=new PDFParse({data:bytes});
   try{
     const info=await parser.getInfo();

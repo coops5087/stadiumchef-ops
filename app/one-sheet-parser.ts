@@ -1,5 +1,4 @@
 import "server-only";
-import { PDFParse } from "pdf-parse";
 import { MAX_PDF_BYTES, type EventSheet } from "./one-sheet-types";
 
 function isoDate(year: number, month: number, day: number) {
@@ -22,6 +21,7 @@ export async function inspectPdf(file: File) {
   if (!file.size || file.size > MAX_PDF_BYTES) throw new Error("Choose a PDF under 4 MB.");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (new TextDecoder().decode(bytes.slice(0,5)) !== "%PDF-") throw new Error("Choose a valid PDF file.");
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({data: bytes});
   try {
     const result = await parser.getText();
