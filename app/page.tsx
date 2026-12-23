@@ -6,7 +6,7 @@ import OneSheetButton from "./one-sheet-button";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
   CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
-  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink,
+  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck,
 } from "lucide-react";
 
 const departments = [
@@ -111,11 +111,18 @@ function ConcessionsDirectory({ videos, goBack, openVideos }: { videos: boolean;
           </div>
         </section>
       ) : (
-        <button type="button" className="doc-category" style={{width:"100%",textAlign:"left",cursor:"pointer",fontFamily:"inherit"}} onClick={openVideos}>
-          <div className="ops-tool-icon"><Video size={25} strokeWidth={1.8} aria-hidden="true" /></div>
-          <strong>Concession Stand Operational Videos</strong>
-          <ChevronRight size={23} aria-hidden="true" style={{flexShrink:0}} />
-        </button>
+        <div style={{display:"grid",gap:12}}>
+          <button type="button" className="doc-category" style={{width:"100%",textAlign:"left",cursor:"pointer",fontFamily:"inherit"}} onClick={openVideos}>
+            <div className="ops-tool-icon"><Video size={25} strokeWidth={1.8} aria-hidden="true" /></div>
+            <strong>Concession Stand Operational Videos</strong>
+            <ChevronRight size={23} aria-hidden="true" style={{flexShrink:0}} />
+          </button>
+          <a className="doc-category" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">
+            <div className="ops-tool-icon"><ClipboardCheck size={25} strokeWidth={1.8} aria-hidden="true" /></div>
+            <strong>Concessions Portion Audit</strong>
+            <ExternalLink size={23} aria-hidden="true" style={{flexShrink:0}} />
+          </a>
+        </div>
       )}
     </section>
   );
