@@ -38,7 +38,7 @@ export const links: Record<LinkId, LinkSpec> = {
     validate: url => simple("scan", key)(url) || fragment("/scan","crew")(url),
   },
   "push-manager": {
-    id: "push-manager", role: "Manager", title: "Suites Live Tracker",
+    id: "push-manager", role: "Manager", title: "Live Tracker",
     description: "View hot-box departures, arrivals and trip history.",
     origin: pushOrigin, format: "Paste your view-only manager tracker link.",
     validate: url => simple("dashboard", key)(url) || fragment("/dashboard","view")(url) || fragment("/","view")(url),
