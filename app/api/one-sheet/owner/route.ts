@@ -10,12 +10,23 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 const headers = {"Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow"};
 const err = (error: string, status = 400) => NextResponse.json({error},{status,headers});
+// Limit repeated password guesses within a warm server instance.
+const failures = new Map<string,{count:number;until:number}>();
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return err("Request not allowed.",403);
   const action = request.nextUrl.searchParams.get("action");
   if (action === "login") {
+    if (Number(request.headers.get("content-length") || 0) > 4096) return err("Invalid password.",400);
+    const now=Date.now(), ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    for (const [key,row] of failures) if (row.until<=now) failures.delete(key);
+    const existing=failures.get(ip);
+    if (existing && existing.count>=8) return err("Too many attempts. Try again in 10 minutes.",429);
     const body = await request.json().catch(() => null);
-    if (!await verifyOwnerPassword(body?.password)) return err("Incorrect owner password.",401);
+    if (!await verifyOwnerPassword(body?.password)) {
+      if (failures.size<5000 || existing) failures.set(ip,{count:(existing?.count||0)+1,until:existing?.until||now+600000});
+      return err("Incorrect password.",401);
+    }
+    failures.delete(ip);
     const response = NextResponse.json({ok:true},{headers});
     response.cookies.set(OWNER_COOKIE, newOwnerSession(), {httpOnly:true,secure:true,sameSite:"strict",maxAge:OWNER_AGE,path:"/"});
     return response;

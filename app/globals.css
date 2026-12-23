@@ -1481,3 +1481,42 @@ a:focus-visible {
 .document-preview-error{background:#3a2024;color:#fff;padding:12px;}
 @media(min-width:900px){.document-pages{max-width:880px;margin:0 auto;}}
 @media(max-width:550px){.document-view-shell{padding:0 8px 24px;}.document-toolbar{gap:7px;padding:8px 0;align-items:flex-start;}.document-toolbar-title{font-size:14px;gap:4px;padding:7px 2px;}.document-toolbar-title>svg{display:none;}.document-toolbar .persistent-back{min-height:42px;padding:8px 9px;}.document-toolbar .doc-tag-save{padding:8px;}.document-view-controls{gap:5px;flex-wrap:wrap;}.document-view-controls button,.document-view-controls a{padding:7px 8px;font-size:12px;}.doc-tag-row .pdf-save-feedback{max-width:120px;}}
+
+/* StadiumChef private control hub */
+.sc-entry{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none;border-radius:24px}
+.sc-entry .avatar{background:#252022;border-color:#ad5c60;font-weight:850;transition:background .15s,border-color .15s;flex-shrink:0}
+.sc-entry:hover .avatar,.sc-entry:focus-visible .avatar{background:#4a2025;border-color:#fa858b}
+.sc-entry:focus-visible{outline:2px solid #ef6b70;outline-offset:4px}
+.sc-admin-shell{max-width:740px}
+.sc-monogram{width:54px;height:54px;border-radius:14px;background:#391c21;border:1px solid #824149;color:#f08e92;display:grid;place-items:center;flex-shrink:0;font-size:22px;font-weight:900;letter-spacing:-.04em}
+.sc-login .sc-monogram{margin-bottom:20px}
+.sc-admin-heading{display:flex;gap:16px;align-items:center;padding:25px 4px 21px}
+.sc-admin-heading h1{margin:0 0 5px;font-size:clamp(23px,4vw,30px);line-height:1.12}
+.sc-admin-heading span{display:flex;gap:6px;align-items:center;font-size:14px;color:#a9bcae}
+.sc-signout{display:flex;align-items:center;gap:7px}
+.sc-admin-actions{display:grid;gap:13px}
+.sc-admin-action{display:grid;grid-template-columns:50px 1fr 23px;align-items:center;gap:16px;color:#eee;text-decoration:none;padding:21px 19px;background:#17191b;border:1px solid #444449;border-left:4px solid var(--sc-accent);border-radius:8px;min-height:91px;transition:background .15s,border-color .15s}
+.sc-doc-action{--sc-accent:#83b5df;--sc-bg:#1d2b3c}
+.sc-tracker-action{--sc-accent:#e4747c;--sc-bg:#351f24}
+.sc-admin-action:hover,.sc-admin-action:focus-visible{background:var(--sc-bg);border-color:var(--sc-accent)}
+.sc-action-icon{display:grid;place-items:center;width:48px;height:48px;color:var(--sc-accent);background:var(--sc-bg);border:1px solid color-mix(in srgb,var(--sc-accent),transparent 65%);border-radius:8px}
+.sc-admin-action strong{display:block;font-size:19px;line-height:1.25;margin-bottom:5px}
+.sc-admin-action small{display:block;font-size:14px;color:#b8b9bb}
+.sc-admin-action>svg{color:var(--sc-accent)}
+.sc-current-event{background:#101112;border:1px solid #3b3d40;border-radius:7px;padding:16px;margin-bottom:24px}
+.sc-current-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sc-current-event h2{font-size:22px;margin:10px 0 16px}
+.sc-refresh{padding:7px;display:grid;place-items:center}
+.sc-event-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sc-event-stats div{background:#1d1e20;padding:12px 5px;border-radius:5px;display:grid;justify-items:center;gap:4px}
+.sc-event-stats strong{font-size:24px}.sc-event-stats span{font-size:12px;color:#c5c6c8}
+.sc-reset-form{display:grid;gap:12px}
+.sc-reset-form h2{font-size:20px;margin:0 0 5px}
+.sc-reset-form label{font-weight:650;font-size:14px}
+.sc-reset-form input:not([type=checkbox]){width:100%;min-height:49px;background:#101112;border:1px solid #535457;border-radius:5px;padding:12px;font:inherit;font-size:16px;color:#f6f6f6}
+.sc-reset-warning{border:1px solid #604d32;background:#231e16;border-radius:5px;padding:12px;line-height:1.45;color:#f2d7a5;font-size:14px}
+.sc-confirm{display:flex;align-items:center;gap:10px;line-height:1.4}
+.sc-confirm input{width:20px;height:20px;accent-color:#cb4b53;flex-shrink:0}
+.sc-reset-button{justify-content:center;margin-top:4px}
+.sc-reset-card .ops-unlock-error,.sc-reset-card .one-admin-success{margin-top:16px}
+@media(max-width:600px){.sc-entry{gap:0}.sc-entry .avatar{min-width:40px;min-height:40px}.sc-admin-shell{padding:16px 14px 36px}.sc-admin-action{padding:16px 13px;gap:12px;grid-template-columns:45px 1fr 21px}.sc-action-icon{width:43px;height:43px}.sc-admin-action strong{font-size:17px}.sc-reset-card{padding:17px}.sc-signout{font-size:12px}}

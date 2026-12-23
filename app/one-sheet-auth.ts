@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 export const OWNER_COOKIE = "stadium_one_sheet_owner";
-export const OWNER_AGE = 7 * 24 * 60 * 60;
+export const OWNER_AGE = 8 * 60 * 60;
 const secret = () => process.env.ONE_SHEET_OWNER_PASSWORD_HASH || "";
 
 function equal(a: Buffer, b: Buffer) {

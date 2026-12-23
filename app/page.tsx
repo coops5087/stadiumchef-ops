@@ -67,7 +67,7 @@ function Dashboard({ openClubs, openSuites, openFoodSafety }: { openClubs: () =>
       <header className="hero">
         <div className="hero-copy"><div className="welcome">WELCOME BACK,</div><h1>MERCEDES-BENZ STADIUM<br />CULINARY DEPARTMENT</h1><OneSheetButton /></div>
         <div className="hero-design" />
-        <div className="user-area"><div className="notification"><Bell size={24} /><span>3</span></div><div className="avatar">CM</div><span className="user-name">Culinary Department</span><span className="user-arrow">⌄</span></div>
+        <div className="user-area"><div className="notification"><Bell size={24} /><span>3</span></div><a className="sc-entry" href="/admin" aria-label="StadiumChef private admin"><span className="avatar">SC</span><span className="user-name">StadiumChef</span><span className="user-arrow">⌄</span></a></div>
       </header>
       <SectionTitle>DEPARTMENTS</SectionTitle>
       <div className="department-grid">
