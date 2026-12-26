@@ -1542,8 +1542,8 @@ a:focus-visible {
 .ops-disclosure-heading:hover {filter:brightness(1.12);}
 .ops-disclosure-heading:focus-visible {outline:2px solid var(--group-accent);outline-offset:-4px;}
 .ops-disclosure-name {flex:1;min-width:0;color:#f7f7f5;font-size:22px;font-weight:800;line-height:1.2;overflow-wrap:break-word;}
-.ops-disclosure-chevron {margin-left:auto;flex-shrink:0;color:var(--group-accent);transition:transform .18s ease;}
-.ops-collapsible-group[open] > .ops-disclosure-heading .ops-disclosure-chevron {transform:rotate(180deg);}
+.ops-disclosure-chevron {margin-left:auto;flex-shrink:0;color:var(--group-accent);transform:rotate(-90deg);transition:transform .18s ease;}
+.ops-collapsible-group[open] > .ops-disclosure-heading .ops-disclosure-chevron {transform:rotate(0deg);}
 .ops-disclosure-doc-body,.ops-disclosure-tool-body {padding:14px;}
 .ops-disclosure-tool-body .clubs-hero {margin-top:0;}
 @media(max-width:760px){.ops-disclosure-name{font-size:17px;}.ops-disclosure-doc-body,.ops-disclosure-tool-body{padding:10px;}.ops-disclosure-chevron{width:21px;height:21px;}}
