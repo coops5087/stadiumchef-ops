@@ -1212,20 +1212,6 @@ a:focus-visible {
   background: #121314;
   overflow: hidden;
 }
-.ops-group-game-day {
-  --group-accent: #91c3ee;
-  --group-outline: #3b5871;
-  --group-tint: #1b2c3d;
-  --tile-start: #1c2935;
-  --tile-end: #151d26;
-}
-.ops-group-food-safety {
-  --group-accent: #8bcfb7;
-  --group-outline: #375d51;
-  --group-tint: #172f29;
-  --tile-start: #1b2c27;
-  --tile-end: #151f1d;
-}
 .ops-tool-heading {
   display: flex;
   align-items: center;
@@ -1449,8 +1435,6 @@ a:focus-visible {
 
 /* More substantial section headers; the actions beneath stay dark. */
 .ops-tool-group{--group-tint:#4b1821;--group-outline:#75353c;--group-accent:#fa6b73;--tile-start:#21191b;--tile-end:#161416;}
-.ops-group-game-day{--group-tint:#193951;--group-outline:#395c78;--group-accent:#9ad0f7;--tile-start:#19232d;--tile-end:#14191e;}
-.ops-group-food-safety{--group-tint:#1c493d;--group-outline:#436b5d;--group-accent:#9ad4c2;--tile-start:#192820;--tile-end:#141b18;}
 .ops-tool-heading{padding:17px 18px;background:linear-gradient(105deg,var(--group-tint),var(--group-tint) 45%,#1b1c1e 145%);border-bottom:1px solid var(--group-outline);}
 .ops-access-tile:hover{background:linear-gradient(115deg,var(--tile-start),var(--group-tint));}
 .ops-directory > .ops-tool-group:first-of-type {margin-top:4px;}
@@ -1522,15 +1506,14 @@ a:focus-visible {
 @media(max-width:600px){.sc-entry{gap:0}.sc-entry .avatar{min-width:40px;min-height:40px}.sc-admin-shell{padding:16px 14px 36px}.sc-admin-action{padding:16px 13px;gap:12px;grid-template-columns:45px 1fr 21px}.sc-action-icon{width:43px;height:43px}.sc-admin-action strong{font-size:17px}.sc-reset-card{padding:17px}.sc-signout{font-size:12px}}
 
 /* Food safety document library */
-.ops-group-safety-documents{--group-tint:#30363d;--group-outline:#454d56;--group-accent:#c8d1db;--tile-start:#1a1e22;--tile-end:#141719}
 .food-safety-document-list{grid-template-columns:repeat(3,minmax(0,1fr))}
-.food-safety-doc-tile{display:grid;grid-template-columns:38px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:86px;padding:13px 12px;border-left:3px solid var(--document-accent)}
-.food-safety-doc-icon{display:grid;place-items:center;width:38px;height:38px;border:1px solid color-mix(in srgb,var(--document-accent),transparent 66%);background:color-mix(in srgb,var(--document-accent),transparent 88%);border-radius:6px;color:var(--document-accent)}
+.food-safety-doc-tile{display:grid;grid-template-columns:38px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:86px;padding:13px 12px;border-left:3px solid var(--group-accent)}
+.food-safety-doc-icon{display:grid;place-items:center;width:38px;height:38px;border:1px solid color-mix(in srgb,var(--group-accent),transparent 66%);background:color-mix(in srgb,var(--group-accent),transparent 88%);border-radius:6px;color:var(--group-accent)}
 .food-safety-doc-name{display:flex;flex-direction:column;gap:6px;min-width:0}
 .food-safety-doc-name strong{font-size:17px;line-height:1.25;color:#f3f4f4}
 .food-safety-doc-name small{font-size:12px;color:#b5bec6;font-weight:600}
-.food-safety-doc-tile>svg{color:var(--document-accent)}
-.food-safety-doc-tile:hover,.food-safety-doc-tile:focus-visible{border-color:var(--document-accent)}
+.food-safety-doc-tile>svg{color:var(--group-accent)}
+.food-safety-doc-tile:hover,.food-safety-doc-tile:focus-visible{border-color:var(--group-accent)}
 .document-worksheet-note{margin:0 auto 12px;max-width:880px;font-size:13px;color:#d8dde1;line-height:1.45;text-align:center}
 @media(max-width:1050px){.food-safety-document-list{grid-template-columns:1fr}}
 
@@ -1549,11 +1532,8 @@ a:focus-visible {
 @media(max-width:760px){.ops-disclosure-name{font-size:17px;}.ops-disclosure-doc-body,.ops-disclosure-tool-body{padding:10px;}.ops-disclosure-chevron{width:21px;height:21px;}}
 @media(prefers-reduced-motion:reduce){.ops-disclosure-chevron{transition:none;}}
 
-/* Department accents match the existing culinary cart tag colors. */
-.app-shell[data-department="concessions"] {--dept-accent:#ffdf00;--dept-tint:#463b13;--dept-outline:#746526;--dept-tile-start:#29261a;--dept-tile-end:#1b1913;}
-.app-shell[data-department="catering"] {--dept-accent:#f45ca5;--dept-tint:#4b2340;--dept-outline:#7c3a5f;--dept-tile-start:#2b1d28;--dept-tile-end:#1c161b;}
-.app-shell[data-department="clubs"] {--dept-accent:#4ccb78;--dept-tint:#1b4430;--dept-outline:#3d7353;--dept-tile-start:#1b2b22;--dept-tile-end:#151d18;}
-.app-shell[data-department="suites"] {--dept-accent:#67c8ef;--dept-tint:#193951;--dept-outline:#395c78;--dept-tile-start:#19232d;--dept-tile-end:#14191e;}
+/* One Stadium Ops red accent across all departments; cart tags keep their own colors. */
+.app-shell[data-department] {--dept-accent:#fa6b73;--dept-tint:#4b1821;--dept-outline:#75353c;--dept-tile-start:#21191b;--dept-tile-end:#161416;}
 .app-shell[data-department] .ops-tool-group {--group-accent:var(--dept-accent);--group-tint:var(--dept-tint);--group-outline:var(--dept-outline);--tile-start:var(--dept-tile-start);--tile-end:var(--dept-tile-end);}
 .app-shell[data-department] .department-page-title {display:block;margin:0 0 12px;padding:12px 16px 13px;border-bottom:1px solid var(--dept-outline);background:linear-gradient(100deg,transparent,var(--dept-tile-start),transparent);text-align:center;}
 .department-page-title h1 {font-size:clamp(24px,3.8vw,32px);line-height:1.2;margin:0;color:var(--dept-accent);font-weight:900;letter-spacing:1.1px;}
