@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import { PDFDocument } from "pdf-lib";
-import { eventPDF } from "./one-sheet-split";
+import { eventPDF, firstPagePDF, splitEventPDF } from "./one-sheet-split";
 import type { EventPublication, EventSheet } from "./one-sheet-types";
 
 type Manifest = EventPublication & { pathname: string; eventFiles?: Record<string,string> };
@@ -18,6 +18,15 @@ export async function currentSheet(): Promise<Manifest | null> {
 export async function currentPdf(pathname: string) {
   return get(pathname, privateAccess);
 }
+// Always serve exactly one page, including older stored event PDFs.
+export async function readEventPDF(data: Manifest, page: number) {
+  if (!data.events.some(event => event.page === page)) return null;
+  const path = data.eventFiles?.[String(page)];
+  const result = await currentPdf(path || data.pathname);
+  if (result?.statusCode !== 200) return null;
+  const bytes = await new Response(result.stream).arrayBuffer();
+  return path ? firstPagePDF(bytes) : splitEventPDF(bytes, data.events, page);
+}
 export function publicPublication(data: Manifest | null): EventPublication | null {
   return data ? { events: data.events, publishedAt: data.publishedAt, version: data.version } : null;
 }
@@ -27,7 +36,7 @@ export async function publishSheet(file: File, events: EventSheet[]) {
   const source = await PDFDocument.load(await file.arrayBuffer());
   const starts = [...new Set(events.map(event => event.page))];
   const eventFiles: Record<string,string> = {};
-  // Create independent event PDFs, including any continuation pages up to the next event.
+  // Create independent, single-page event PDFs.
   for (const page of starts) {
     const destination = "one-sheets/" + version + "-event-" + page + ".pdf";
     const bytes = await eventPDF(source,events,page);
