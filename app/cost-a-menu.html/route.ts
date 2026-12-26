@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { configured, role } from "../cost-a-menu/_server/auth";
+import { configured, role, publicCostingEnabled } from "../cost-a-menu/_server/auth";
 import { asset } from "../cost-a-menu/_server/shared-store";
 import { privateHeaders } from "../cost-a-menu/_server/shared-http";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export async function GET(req:NextRequest){
   if(!configured())return new NextResponse("Cost a Menu is unavailable.",{status:503,headers:privateHeaders});
-  if(!role(req))return new NextResponse(null,{status:303,headers:{...privateHeaders,Location:"/cost-a-menu/login"}});
+  if(!publicCostingEnabled()&&!role(req))return new NextResponse(null,{status:303,headers:{...privateHeaders,Location:"/cost-a-menu/login"}});
   try{
     const file=await asset();
     if(!file||file.statusCode!==200)throw new Error("Asset unavailable");

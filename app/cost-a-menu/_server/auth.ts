@@ -15,6 +15,10 @@ export function mode() {
   if (m === "production" && process.env.VERCEL_ENV === "production") return "production";
   return null;
 }
+// Temporary production access policy approved by the owner. The private Blob
+// remains private; the application route is intentionally accessible without a
+// session until this setting is reverted.
+export function publicCostingEnabled() { return mode()==="production"; }
 export function configured() {
   return !!mode() && /^[A-Za-z0-9_-]{43,128}$/.test(secret()) &&
     (mode() === "preview" ? hashFormat(process.env.COSTING_ADMIN_HASH || "") : hashFormat(process.env.ONE_SHEET_OWNER_PASSWORD_HASH || ""));
