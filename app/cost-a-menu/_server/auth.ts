@@ -2,10 +2,11 @@ import "server-only";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { NextRequest } from "next/server";
 import { isOwnerSession, verifyOwnerPassword, OWNER_COOKIE } from "../../one-sheet-auth";
+import { validatePassword } from "../../hub-auth";
 
-export const COOKIE = "stadium_costing_session";
+export const COOKIE = "stadium_costing_v2_session";
 export const AGE = 8 * 60 * 60;
-export type Role = "admin";
+export type Role = "admin" | "manager";
 const secret = () => process.env.COSTING_SESSION_SECRET || "";
 const hashFormat = (x: string) => /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{86}$/.test(x);
 export function mode() {
@@ -35,7 +36,9 @@ export function makeSession(role: Role) {
 export async function login(password: unknown): Promise<Role | null> {
   if (!configured() || typeof password !== "string" || password.length < 1 || password.length > 128) return null;
   const admin=mode()==="preview"?await check(password,process.env.COSTING_ADMIN_HASH!):await verifyOwnerPassword(password);
-  return admin ? "admin" : null;
+  if (admin) return "admin";
+  const manager=mode()==="preview"?await check(password,process.env.COSTING_CHEF_HASH||""):await validatePassword(password);
+  return manager ? "manager" : null;
 }
 export function role(req: NextRequest): Role | null {
   if (!configured()) return null;
@@ -43,7 +46,7 @@ export function role(req: NextRequest): Role | null {
   const value=req.cookies.get(COOKIE)?.value;
   if (!value) return null;
   const [r,expiry,nonce,sig,...rest]=value.split(".");
-  if (rest.length || r!=="admin" || !/^\d+$/.test(expiry) || !/^[A-Za-z0-9_-]{32}$/.test(nonce||"") || !/^[A-Za-z0-9_-]{43}$/.test(sig||"")) return null;
+  if (rest.length || (r!=="admin" && r!=="manager") || !/^\d+$/.test(expiry) || !/^[A-Za-z0-9_-]{32}$/.test(nonce||"") || !/^[A-Za-z0-9_-]{43}$/.test(sig||"")) return null;
   const now=Math.floor(Date.now()/1000), exp=Number(expiry);
   return exp>now && exp<=now+AGE && equal(Buffer.from(sig),Buffer.from(sign(r+"."+expiry+"."+nonce))) ? r : null;
 }

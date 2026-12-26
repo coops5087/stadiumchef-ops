@@ -1,13 +1,6 @@
-# Cost a Menu
-Integrated from the supplied Cost an Item bundle. The contents of _module/costing.js and _module/prices.js are unchanged. The supplied screen was adapted to use shared server APIs; quantities and costing calculations remain the original client logic.
-
-## Deployment boundaries
-The preview branch uses COSTING_ENV=preview, preview-only COSTING_SESSION_SECRET and COSTING_ADMIN_HASH. The storage namespace is isolated from production. Do not publish or upload real prices to the test version. Production is disabled until COSTING_ENV=production, COSTING_SESSION_SECRET are configured in the production environment. The existing SC admin password and session authorize the production upload page. Credential values must never be committed. Rotate the session secret to invalidate admin costing sessions.
-
-## Shared persistence and upload
-Stadium Ops has private Vercel Blob storage, not a connected relational database. The costing store uses two private JSON documents (current prices and shared recipe list) with ETag conditional writes so conflicting updates cannot silently overwrite one another. At the owner’s direction, the costing page, price list and shared recipe list are readable without sign-in; everyone can create and edit saved items. Deletion and price uploads require server-checked admin access. The underlying files remain private, and public writes are same-origin, validated, rate-limited and version checked. Preview and production use different paths. Shared item changes are refreshed automatically on the costing screen, and a saved item is confirmed only on successful persistence.
-
-An administrator uploads the MBS weekly vendor and MOG workbooks together. The files are split into chunks to avoid the serverless request-size limit, staged privately with expiration, validated, parsed with SheetJS and the unchanged prices.js build function, and deleted after processing. Failed imports leave the current price list intact. The maximum allowed workbook size is 16 MB; larger archives require a reviewed increase. Both files must contain valid price rows, and production rejects a combined list with fewer than 100 items or a large unexpected drop in rows. Reopen Cost a Menu after a new pricing upload. No workbooks or actual vendor prices are in source, public assets, or Git.
-
-## Test
-Preview costing is public; the admin upload and deletion functions use a separate temporary admin password. Only fictional workbooks should be used for testing. Check public/admin access, MOG precedence, pack conversion, save/read from another independent session, stale-version conflict, admin-only deletion, and admin sign-out. No production release until the owner approves.
+# Cost a Menu — unchanged standalone application
+The supplied HTML contains contract prices and must never be committed to this public repository. It was imported unchanged into the existing private Vercel Blob store, SHA-256 9c7f061eaff3b4a317eb69bc0691e77e3a7c71909004a90f794b5bc41d5cdd19. The authenticated /cost-a-menu.html route streams that exact private object. /cost-a-menu embeds the route full screen. Signed-in shortcuts: /cost-a-menu.html#cook and /cost-a-menu.html#cost (or /cost-a-menu?view=cook and /cost-a-menu?view=cost, preserving view through sign-in).
+ 
+Manager and SC/owner sessions are required for the HTML and all shared data. Manager and owner can read and manage recipes; only the owner can replace the shared vendor prices. All mutations require same-origin requests. The existing credentials and session secret are reused. No new AI service or key.
+ 
+The new private storage namespace costing-v2 uses one private object per recipe name, and one entire latest price-list object. Empty recipe list returns []; missing price list returns 404. The old costing-v1 data remains intact but is no longer exposed by the old costing endpoints, since the replacement uses a different data format.
