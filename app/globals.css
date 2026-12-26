@@ -1093,7 +1093,7 @@ a:focus-visible {
 
 .clubs-hero svg { color: #df282d; margin: 8px 0; }
 .clubs-kicker { color: #e52b30; font-size: 14px; font-weight: 900; letter-spacing: 2px; }
-.clubs-hero h1 { margin: 4px 0 10px; font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; font-size: 46px; font-weight: 500; letter-spacing: 2px; }
+.clubs-hero h2 { margin: 4px 0 10px; font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; font-size: 46px; font-weight: 500; letter-spacing: 2px; }
 .clubs-hero p { max-width: 720px; margin: 0; color: #cececb; font-size: 16px; line-height: 1.5; }
 
 .process-steps {
@@ -1158,7 +1158,7 @@ a:focus-visible {
 @media (max-width: 760px) {
   .clubs-page { padding-top: 12px; }
   .clubs-hero { min-height: 210px; padding: 22px 14px; }
-  .clubs-hero h1 { font-size: 34px; }
+  .clubs-hero h2 { font-size: 34px; }
   .process-steps { grid-template-columns: 1fr; gap: 8px; }
   .process-steps > div { min-height: 70px; }
   .builder-panel { padding: 13px; }
@@ -1548,3 +1548,23 @@ a:focus-visible {
 .ops-disclosure-tool-body .clubs-hero {margin-top:0;}
 @media(max-width:760px){.ops-disclosure-name{font-size:17px;}.ops-disclosure-doc-body,.ops-disclosure-tool-body{padding:10px;}.ops-disclosure-chevron{width:21px;height:21px;}}
 @media(prefers-reduced-motion:reduce){.ops-disclosure-chevron{transition:none;}}
+
+/* Department accents match the existing culinary cart tag colors. */
+.app-shell[data-department="concessions"] {--dept-accent:#ffdf00;--dept-tint:#463b13;--dept-outline:#746526;--dept-tile-start:#29261a;--dept-tile-end:#1b1913;}
+.app-shell[data-department="catering"] {--dept-accent:#f45ca5;--dept-tint:#4b2340;--dept-outline:#7c3a5f;--dept-tile-start:#2b1d28;--dept-tile-end:#1c161b;}
+.app-shell[data-department="clubs"] {--dept-accent:#4ccb78;--dept-tint:#1b4430;--dept-outline:#3d7353;--dept-tile-start:#1b2b22;--dept-tile-end:#151d18;}
+.app-shell[data-department="suites"] {--dept-accent:#67c8ef;--dept-tint:#193951;--dept-outline:#395c78;--dept-tile-start:#19232d;--dept-tile-end:#14191e;}
+.app-shell[data-department] .ops-tool-group {--group-accent:var(--dept-accent);--group-tint:var(--dept-tint);--group-outline:var(--dept-outline);--tile-start:var(--dept-tile-start);--tile-end:var(--dept-tile-end);}
+.app-shell[data-department] .department-page-title {display:block;margin:0 0 12px;padding:12px 16px 13px;border-bottom:1px solid var(--dept-outline);background:linear-gradient(100deg,transparent,var(--dept-tile-start),transparent);text-align:center;}
+.department-page-title h1 {font-size:clamp(24px,3.8vw,32px);line-height:1.2;margin:0;color:var(--dept-accent);font-weight:900;letter-spacing:1.1px;}
+.app-shell[data-department] .sidebar-active {background:linear-gradient(90deg,var(--dept-tint),var(--dept-tile-end));border-color:var(--dept-outline);border-left-color:var(--dept-accent);box-shadow:none;}
+.app-shell[data-department] .persistent-back:hover {border-color:var(--dept-accent);}
+.app-shell[data-department="clubs"] .clubs-hero {border-color:var(--dept-outline);background:radial-gradient(circle at 50% 0,var(--dept-tint),transparent 48%),linear-gradient(145deg,#181a1c,#090a0b);}
+.app-shell[data-department="clubs"] .clubs-hero svg,.app-shell[data-department="clubs"] .clubs-kicker,.app-shell[data-department="clubs"] .upload-zone svg {color:var(--dept-accent);}
+.app-shell[data-department="clubs"] .process-steps strong {border-color:var(--dept-accent);background:var(--dept-tint);}
+.app-shell[data-department="clubs"] .builder-panel {border-color:var(--dept-outline);}
+.app-shell[data-department="clubs"] .upload-zone:hover,.app-shell[data-department="clubs"] .upload-zone.has-file {border-color:var(--dept-accent);background:var(--dept-tile-start);}
+.app-shell[data-department="clubs"] .build-button:not(:disabled) {border-color:var(--dept-accent);background:linear-gradient(180deg,var(--dept-tint),var(--dept-tile-end));}
+.department-empty {display:flex;align-items:center;gap:13px;padding:18px;border:1px solid var(--dept-outline);border-radius:7px;background:linear-gradient(105deg,var(--dept-tile-start),var(--dept-tile-end));color:var(--dept-accent);}
+.department-empty p {margin:0;color:#e5e5e5;font-size:15px;}
+@media(max-width:760px){.app-shell[data-department] .department-page-title{padding:10px 12px 11px;margin-bottom:10px;}.department-page-title h1{font-size:24px;}}

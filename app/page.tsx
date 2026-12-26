@@ -14,7 +14,7 @@ const departments = [
   { name: "CONCESSIONS", description: "Production, pars, stands, ordering, tags, and game-day execution tools.", icon: Sandwich, status: "OPEN", active: true },
   { name: "CLUBS", description: "Club production tools, breakout sheets, and service support.", icon: Wine, status: "OPEN", active: true },
   { name: "SUITES", description: "Hot-box tracking, menu readiness, and team notifications.", icon: CookingPot, status: "OPEN", active: true },
-  { name: "CATERING", description: "Banquet production, BEO support, prep organization, and event execution.", icon: Utensils, status: "COMING SOON" },
+  { name: "CATERING", description: "Banquet production, BEO support, prep organization, and event execution.", icon: Utensils, status: "OPEN", active: true },
 ];
 
 const sharedTools = [
@@ -34,7 +34,7 @@ const sharedNavigation = [
   ["Event Calendar", CalendarDays], ["Photo Dump", Camera], ["Food Safety", ShieldCheck],
 ] as const;
 
-type Screen = "dashboard" | "concessions" | "concession-videos" | "clubs" | "suites" | "food-safety";
+type Screen = "dashboard" | "concessions" | "concession-videos" | "clubs" | "suites" | "catering" | "food-safety";
 type IconType = typeof Home;
 
 function SidebarItem({ label, Icon, active = false, onClick }: { label: string; Icon: IconType; active?: boolean; onClick?: () => void }) {
@@ -49,7 +49,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         <div className="brand-ops">OPS</div>
       </div>
       <nav className="sidebar-nav">
-        {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : undefined} />)}
+        {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
       <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
@@ -62,7 +62,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <div className="section-title"><span className="chevrons">»</span><span>{children}</span><div className="section-line" /></div>;
 }
 
-function Dashboard({ openConcessions, openClubs, openSuites, openFoodSafety }: { openConcessions: () => void; openClubs: () => void; openSuites: () => void; openFoodSafety: () => void }) {
+function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openFoodSafety }: { openConcessions: () => void; openClubs: () => void; openSuites: () => void; openCatering: () => void; openFoodSafety: () => void }) {
   return (
     <section className="main-content">
       <header className="hero">
@@ -72,7 +72,7 @@ function Dashboard({ openConcessions, openClubs, openSuites, openFoodSafety }: {
       </header>
       <SectionTitle>DEPARTMENTS</SectionTitle>
       <div className="department-grid">
-        {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : item.name === "CONCESSIONS" ? openConcessions : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
+        {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : item.name === "CONCESSIONS" ? openConcessions : item.name === "CATERING" ? openCatering : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
       </div>
       <SectionTitle>SHARED TOOLS</SectionTitle>
       <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{(item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
@@ -91,6 +91,7 @@ const concessionVideos = [
 function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () => void }) {
   return (
     <section className="main-content ops-directory">
+      <header className="department-page-title"><h1>CONCESSIONS</h1></header>
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} aria-hidden="true" /> {videos ? "Back" : "BACK TO DASHBOARD"}</button>
       <CollapsibleToolGroup key={videos?"video-return":"concessions"} name="Concession Stand Operational Videos" accent="game-day" Icon={Video} initiallyOpen={videos}>
         {concessionVideos.map(video => (
@@ -149,9 +150,10 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
 
   return (
     <section className="main-content clubs-page">
+      <header className="department-page-title"><h1>CLUBS</h1></header>
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
       <CollapsibleToolGroup name="Clubs Production Tools" Icon={Wine} bodyClassName="ops-disclosure-tool-body">
-      <div className="clubs-hero"><div className="clubs-kicker">CLUBS DEPARTMENT</div><Wine size={54} strokeWidth={1.35} /><h1>PRODUCTION SHEET BUILDER</h1><p>Upload the completed Clubs master production sheet and create individual breakout tabs for every club space.</p></div>
+      <div className="clubs-hero"><div className="clubs-kicker">CLUBS DEPARTMENT</div><Wine size={54} strokeWidth={1.35} /><h2>PRODUCTION SHEET BUILDER</h2><p>Upload the completed Clubs master production sheet and create individual breakout tabs for every club space.</p></div>
       <div className="process-steps"><div><strong>1</strong><span>UPLOAD</span><small>Select the master workbook</small></div><div><strong>2</strong><span>BUILD</span><small>Create club-specific tabs</small></div><div><strong>3</strong><span>DOWNLOAD</span><small>Use the finished workbook</small></div></div>
       <div className="builder-panel">
         <div className={`upload-zone ${file ? "has-file" : ""}`} onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0]); }} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") inputRef.current?.click(); }}>
@@ -167,13 +169,17 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
   );
 }
 
+function CateringDirectory({goBack}:{goBack:()=>void}) {
+  return <section className="main-content ops-directory"><header className="department-page-title"><h1>CATERING</h1></header><button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} aria-hidden="true"/> BACK TO DASHBOARD</button><div className="department-empty"><Utensils size={27} aria-hidden="true"/><p>No Catering applications have been added yet.</p></div></section>;
+}
+
 export default function HomePage() {
   const [screen,setScreenState]=useState<Screen>("dashboard");
   function setScreen(next:Screen){setScreenState(next);window.scrollTo({top:0,behavior:"instant"});}
   useEffect(()=>{
     const url=new URL(window.location.href);
     const section=url.searchParams.get("section");
-    if(section==="suites"||section==="food-safety"||section==="clubs"||section==="concessions"||section==="concession-videos") {
+    if(section==="suites"||section==="food-safety"||section==="clubs"||section==="concessions"||section==="concession-videos"||section==="catering") {
       setScreen(section);
       url.searchParams.delete("section");
     }
@@ -182,5 +188,6 @@ export default function HomePage() {
     url.searchParams.delete("activate");
     if(url.href!==window.location.href)window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[]);
-  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
+  const department=screen==="concession-videos"?"concessions":screen==="dashboard"||screen==="food-safety"?undefined:screen;
+  return <main className="app-shell" data-department={department}><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openCatering={()=>setScreen("catering")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:screen==="catering"?<CateringDirectory goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
 }

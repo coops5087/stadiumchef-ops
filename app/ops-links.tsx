@@ -63,6 +63,7 @@ export default function OpsLinks({ section, goBack }: {
 
   return (
     <section className="main-content ops-directory">
+      {suites && <header className="department-page-title"><h1>SUITES</h1></header>}
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
       {!suites && <header className="ops-directory-heading">
         <div className="ops-tool-icon"><Icon size={30} strokeWidth={1.7} aria-hidden="true" /></div>
