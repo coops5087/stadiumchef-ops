@@ -2,16 +2,29 @@ import "server-only";
 import { PDFDocument } from "pdf-lib";
 import type { EventSheet } from "./one-sheet-types";
 
-export async function eventPDF(source: PDFDocument, events: EventSheet[], firstPage: number) {
-  const starts = [...new Set(events.map(e=>e.page))].sort((a,b)=>a-b);
-  if (!starts.includes(firstPage)||firstPage>source.getPageCount()) throw new Error("Event page not found");
-  const next = starts.find(p=>p>firstPage) || source.getPageCount()+1;
+// A culinary one-sheet is exactly one page, even if the source has
+// continuation pages or instructions intended only for the publisher.
+async function copyPage(source: PDFDocument, page: number) {
+  if (!Number.isInteger(page) || page < 1 || page > source.getPageCount()) {
+    throw new Error("Event page not found");
+  }
   const out = await PDFDocument.create();
-  const pages = await out.copyPages(source, Array.from({length:next-firstPage},(_,i)=>firstPage+i-1));
-  pages.forEach(p=>out.addPage(p));
+  const [first] = await out.copyPages(source, [page - 1]);
+  out.addPage(first);
   return Buffer.from(await out.save());
 }
 
+export async function eventPDF(source: PDFDocument, events: EventSheet[], firstPage: number) {
+  if (!events.some(e => e.page === firstPage)) throw new Error("Event page not found");
+  return copyPage(source, firstPage);
+}
+
 export async function splitEventPDF(bytes: ArrayBuffer, events: EventSheet[], firstPage: number) {
-  return eventPDF(await PDFDocument.load(bytes),events,firstPage);
+  return eventPDF(await PDFDocument.load(bytes), events, firstPage);
+}
+
+export async function firstPagePDF(bytes: ArrayBuffer) {
+  const source = await PDFDocument.load(bytes);
+  if (source.getPageCount() === 1) return Buffer.from(bytes);
+  return copyPage(source, 1);
 }
