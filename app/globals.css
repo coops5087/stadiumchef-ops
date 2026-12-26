@@ -1533,3 +1533,18 @@ a:focus-visible {
 .food-safety-doc-tile:hover,.food-safety-doc-tile:focus-visible{border-color:var(--document-accent)}
 .document-worksheet-note{margin:0 auto 12px;max-width:880px;font-size:13px;color:#d8dde1;line-height:1.45;text-align:center}
 @media(max-width:1050px){.food-safety-document-list{grid-template-columns:1fr}}
+
+/* Expandable directory sections: preserve the existing section accent and hide all actions until opened. */
+.ops-collapsible-group > .ops-disclosure-heading {cursor:pointer;list-style:none;min-height:58px;border-bottom:0;user-select:none;}
+.ops-collapsible-group > .ops-disclosure-heading::-webkit-details-marker {display:none;}
+.ops-collapsible-group > .ops-disclosure-heading::marker {content:"";}
+.ops-collapsible-group[open] > .ops-disclosure-heading {border-bottom:1px solid var(--group-outline);}
+.ops-disclosure-heading:hover {filter:brightness(1.12);}
+.ops-disclosure-heading:focus-visible {outline:2px solid var(--group-accent);outline-offset:-4px;}
+.ops-disclosure-name {flex:1;min-width:0;color:#f7f7f5;font-size:22px;font-weight:800;line-height:1.2;overflow-wrap:break-word;}
+.ops-disclosure-chevron {margin-left:auto;flex-shrink:0;color:var(--group-accent);transition:transform .18s ease;}
+.ops-collapsible-group[open] > .ops-disclosure-heading .ops-disclosure-chevron {transform:rotate(180deg);}
+.ops-disclosure-doc-body,.ops-disclosure-tool-body {padding:14px;}
+.ops-disclosure-tool-body .clubs-hero {margin-top:0;}
+@media(max-width:760px){.ops-disclosure-name{font-size:17px;}.ops-disclosure-doc-body,.ops-disclosure-tool-body{padding:10px;}.ops-disclosure-chevron{width:21px;height:21px;}}
+@media(prefers-reduced-motion:reduce){.ops-disclosure-chevron{transition:none;}}

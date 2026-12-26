@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, BellRing, ChevronRight, ClipboardCheck, CookingPot, LockKeyhole, LockKeyholeOpen, ShieldCheck, Truck, FileText, ThermometerSun, Snowflake, BookOpen, type LucideIcon } from "lucide-react";
+import CollapsibleToolGroup from "./collapsible-tool-group";
 import { foodSafetyDocuments } from "./food-safety-documents";
 import { links, isProtectedLink, type LinkId } from "./ops-link-config";
 
@@ -33,26 +34,15 @@ function ToolGroup({ name, accent, Icon, ids }: {
   ids: LinkId[];
 }) {
   return (
-    <section className={`ops-tool-group ops-group-${accent}`}>
-      <div className="ops-tool-heading">
-        <div className="ops-tool-icon"><Icon size={25} strokeWidth={1.8} aria-hidden="true" /></div>
-        <h2>{name}</h2>
-      </div>
-      <div className="ops-access-list">
-        {ids.map(id => <AccessTile key={id} id={id} />)}
-      </div>
-    </section>
+    <CollapsibleToolGroup name={name} accent={accent} Icon={Icon}>
+      {ids.map(id => <AccessTile key={id} id={id} />)}
+    </CollapsibleToolGroup>
   );
 }
 
 const safetyIcons = { "hot-holding": ThermometerSun, "cold-holding": Snowflake, "temperature-training": BookOpen };
 function FoodSafetyDocuments() {
-  return <section className="ops-tool-group ops-group-safety-documents">
-    <div className="ops-tool-heading">
-      <div className="ops-tool-icon"><FileText size={25} strokeWidth={1.8} aria-hidden="true"/></div>
-      <h2>Food Safety Documents</h2>
-    </div>
-    <div className="ops-access-list food-safety-document-list">
+  return <CollapsibleToolGroup name="Food Safety Documents" accent="safety-documents" Icon={FileText} bodyClassName="ops-access-list food-safety-document-list">
       {foodSafetyDocuments.map(doc=>{
         const Icon=safetyIcons[doc.id];
         return <a key={doc.id} className="ops-access-tile food-safety-doc-tile" style={{"--document-accent":doc.accent} as React.CSSProperties} href={"/document/food-safety/"+doc.id}>
@@ -61,8 +51,7 @@ function FoodSafetyDocuments() {
           <ChevronRight size={22} aria-hidden="true"/>
         </a>;
       })}
-    </div>
-  </section>;
+  </CollapsibleToolGroup>;
 }
 
 export default function OpsLinks({ section, goBack }: {
@@ -83,10 +72,9 @@ export default function OpsLinks({ section, goBack }: {
         <>
           <ToolGroup name="Suites Hot Box Tracker" accent="hot-box" Icon={Truck} ids={["push-crew", "push-manager"]} />
           <ToolGroup name="Game Day Builds" accent="game-day" Icon={BellRing} ids={["food-team", "food-chef"]} />
-          <section className="ops-tool-group ops-group-game-day">
-            <div className="ops-tool-heading"><div className="ops-tool-icon"><BookOpen size={25} strokeWidth={1.8} aria-hidden="true" /></div><h2>Suites Menu Builds</h2></div>
-            <div className="ops-access-list"><a className="ops-access-tile" href="/suites-menu-builds"><div className="ops-tile-title"><h3>Open Menu Build Catalog</h3><ChevronRight size={23} aria-hidden="true" /></div></a></div>
-          </section>
+          <CollapsibleToolGroup name="Suites Menu Builds" accent="game-day" Icon={BookOpen}>
+            <a className="ops-access-tile" href="/suites-menu-builds"><div className="ops-tile-title"><h3>Open Menu Build Catalog</h3><ChevronRight size={23} aria-hidden="true" /></div></a>
+          </CollapsibleToolGroup>
         </>
       ) : (
         <><ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} /><FoodSafetyDocuments/></>

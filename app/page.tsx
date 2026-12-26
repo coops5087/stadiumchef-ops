@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import OpsLinks from "./ops-links";
+import CollapsibleToolGroup from "./collapsible-tool-group";
 import OneSheetButton from "./one-sheet-button";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
@@ -87,44 +88,28 @@ const concessionVideos = [
   { name: "Chili Reheat Video", url: "/concessions/chili-reheat" },
 ];
 
-function ConcessionsDirectory({ videos, goBack, openVideos }: { videos: boolean; goBack: () => void; openVideos: () => void }) {
+function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () => void }) {
   return (
     <section className="main-content ops-directory">
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} aria-hidden="true" /> {videos ? "Back" : "BACK TO DASHBOARD"}</button>
-      {videos ? (
-        <section className="ops-tool-group ops-group-game-day">
-          <div className="ops-tool-heading">
-            <div className="ops-tool-icon"><Video size={25} strokeWidth={1.8} aria-hidden="true" /></div>
-            <h2>Concession Stand Operational Videos</h2>
-          </div>
-          <div className="ops-access-list">
-            {concessionVideos.map(video => (
-              <a key={video.name} className="ops-access-tile" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open video in a new tab"}>
-                <div className="ops-tile-title">
-                  <div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
-                    <PlayCircle size={27} strokeWidth={1.75} aria-hidden="true" style={{color:"var(--group-accent)",flexShrink:0}} />
-                    <h3>{video.name}</h3>
-                  </div>
-                  <ExternalLink size={21} aria-hidden="true" />
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <div style={{display:"grid",gap:12}}>
-          <button type="button" className="doc-category" style={{width:"100%",textAlign:"left",cursor:"pointer",fontFamily:"inherit"}} onClick={openVideos}>
-            <div className="ops-tool-icon"><Video size={25} strokeWidth={1.8} aria-hidden="true" /></div>
-            <strong>Concession Stand Operational Videos</strong>
-            <ChevronRight size={23} aria-hidden="true" style={{flexShrink:0}} />
-          </button>
-          <a className="doc-category" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">
-            <div className="ops-tool-icon"><ClipboardCheck size={25} strokeWidth={1.8} aria-hidden="true" /></div>
-            <strong>Concessions Portion Audit</strong>
-            <ExternalLink size={23} aria-hidden="true" style={{flexShrink:0}} />
+      <CollapsibleToolGroup key={videos?"video-return":"concessions"} name="Concession Stand Operational Videos" accent="game-day" Icon={Video} initiallyOpen={videos}>
+        {concessionVideos.map(video => (
+          <a key={video.name} className="ops-access-tile" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open video in a new tab"}>
+            <div className="ops-tile-title">
+              <div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
+                <PlayCircle size={27} strokeWidth={1.75} aria-hidden="true" style={{color:"var(--group-accent)",flexShrink:0}} />
+                <h3>{video.name}</h3>
+              </div>
+              <ExternalLink size={21} aria-hidden="true" />
+            </div>
           </a>
-        </div>
-      )}
+        ))}
+      </CollapsibleToolGroup>
+      <CollapsibleToolGroup name="Concessions Portion Audit" accent="food-safety" Icon={ClipboardCheck}>
+        <a className="ops-access-tile" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">
+          <div className="ops-tile-title"><h3>Open Portion Audit</h3><ExternalLink size={21} aria-hidden="true" /></div>
+        </a>
+      </CollapsibleToolGroup>
     </section>
   );
 }
@@ -165,6 +150,7 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
   return (
     <section className="main-content clubs-page">
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} /> BACK TO DASHBOARD</button>
+      <CollapsibleToolGroup name="Clubs Production Tools" Icon={Wine} bodyClassName="ops-disclosure-tool-body">
       <div className="clubs-hero"><div className="clubs-kicker">CLUBS DEPARTMENT</div><Wine size={54} strokeWidth={1.35} /><h1>PRODUCTION SHEET BUILDER</h1><p>Upload the completed Clubs master production sheet and create individual breakout tabs for every club space.</p></div>
       <div className="process-steps"><div><strong>1</strong><span>UPLOAD</span><small>Select the master workbook</small></div><div><strong>2</strong><span>BUILD</span><small>Create club-specific tabs</small></div><div><strong>3</strong><span>DOWNLOAD</span><small>Use the finished workbook</small></div></div>
       <div className="builder-panel">
@@ -176,6 +162,7 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
         {status === "ready" && <div className="result-panel success"><CheckCircle2 size={27} /><div><strong>CLUB BREAKOUT WORKBOOK IS READY</strong><span>{message}</span></div><a href={downloadUrl} download={downloadName}><Download size={19} /> DOWNLOAD COMPLETED WORKBOOK</a></div>}
         {status === "error" && <div className="result-panel error"><AlertCircle size={25} /><div><strong>WE COULDN&apos;T PROCESS THAT WORKBOOK</strong><span>{message}</span></div></div>}
       </div>
+      </CollapsibleToolGroup>
     </section>
   );
 }
@@ -195,5 +182,5 @@ export default function HomePage() {
     url.searchParams.delete("activate");
     if(url.href!==window.location.href)window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[]);
-  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")} openVideos={()=>setScreen("concession-videos")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
+  return <main className="app-shell"><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
 }
