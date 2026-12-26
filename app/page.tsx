@@ -19,7 +19,7 @@ const departments = [
 
 const sharedTools = [
   { name: "CULINARY DOCUMENTS", description: "Access and save culinary forms and cart tags.", icon: FileText },
-  { name: "COST A MENU", description: "Quick menu and per-guest costing tools.", icon: Calculator },
+  { name: "COST A MENU ITEM", description: "Quick menu and per-guest costing tools.", icon: Calculator },
   { name: "EVENT CALENDAR", description: "View upcoming stadium events and key culinary dates.", icon: CalendarDays },
   { name: "PHOTO DUMP", description: "Central place for event, food, and operational photos.", icon: Camera },
 ];
@@ -30,7 +30,7 @@ const navigation = [
 ] as const;
 
 const sharedNavigation = [
-  ["Culinary Documents", FileText], ["Cost a Menu", Calculator],
+  ["Culinary Documents", FileText], ["Cost a Menu Item", Calculator],
   ["Event Calendar", CalendarDays], ["Photo Dump", Camera], ["Food Safety", ShieldCheck],
 ] as const;
 
@@ -52,7 +52,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
@@ -75,7 +75,7 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
         {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : item.name === "CONCESSIONS" ? openConcessions : item.name === "CATERING" ? openCatering : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
       </div>
       <SectionTitle>SHARED TOOLS</SectionTitle>
-      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{(item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
+      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{(item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU ITEM") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU ITEM" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
       <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY</h2><p>Temperature log capture, location archives, and manager review.</p></div><button className="ops-food-open" onClick={openFoodSafety}>OPEN <ChevronRight size={20}/></button></section>
     </section>
   );

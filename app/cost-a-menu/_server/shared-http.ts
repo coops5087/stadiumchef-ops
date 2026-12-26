@@ -1,6 +1,6 @@
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
-import { configured, role, requestOrigin, publicCostingEnabled } from "./auth";
+import { configured, role, requestOrigin, publicCostingEnabled, toolUnlocked } from "./auth";
 export const privateHeaders = {
   "Cache-Control":"private, no-store, max-age=0",
   "Pragma":"no-cache","Expires":"0","Vary":"Cookie",
@@ -11,11 +11,11 @@ export function json(data: unknown, status=200) {
   return NextResponse.json(data,{status,headers:privateHeaders});
 }
 export function authorize(req:NextRequest, mutation=false, admin=false) {
-  if (!configured()) return json({error:"Cost a Menu is unavailable."},503);
+  if (!configured()) return json({error:"Cost a Menu Item is unavailable."},503);
   const current=role(req);
-  if (admin && current!=="admin") return json({error:"SC/owner sign-in is required to update shared vendor prices."},current?403:401);
-  if (!publicCostingEnabled() && !current) return json({error:"Please sign in to Cost a Menu."},401);
-  if (mutation && !requestOrigin(req)) return json({error:"Open Cost a Menu directly in Stadium Ops."},403);
+  if (admin && current!=="admin" && !toolUnlocked(req,"prices")) return json({error:"Unlock Update vendor prices with the Stadium Ops PIN first."},current?403:401);
+  if (!publicCostingEnabled() && !current) return json({error:"Please sign in to Cost a Menu Item."},401);
+  if (mutation && !requestOrigin(req)) return json({error:"Open Cost a Menu Item directly in Stadium Ops."},403);
   return null;
 }
 export class Invalid extends Error {}

@@ -69,3 +69,28 @@ export function requestOrigin(req: NextRequest) {
   } catch { return false; }
 }
 export const loginKey=(req: NextRequest,action="login")=>createHmac("sha256",secret()).update("attempt:"+action+":"+((req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim())+":"+Math.floor(Date.now()/600000)).digest("hex");
+
+export type ToolScope = "prices" | "copy";
+export const TOOL_AGE = 30 * 60;
+export function toolCookie(scope:ToolScope){ return "stadium_costing_unlock_"+scope; }
+export function toolPinConfigured(){return configured() && hashFormat(process.env.COSTING_TOOLS_PIN_HASH||"");}
+export async function verifyToolPin(password:unknown){
+  return toolPinConfigured() && typeof password==="string" && /^[0-9]{4}$/.test(password) &&
+    await check(password,process.env.COSTING_TOOLS_PIN_HASH||"");
+}
+function toolSign(payload:string){
+  return createHmac("sha256",secret()).update("costing:protected-tool:v1:"+mode()+":"+payload).digest("base64url");
+}
+export function makeToolSession(scope:ToolScope){
+  const payload=scope+"."+Math.floor(Date.now()/1000+TOOL_AGE)+"."+randomBytes(24).toString("base64url");
+  return payload+"."+toolSign(payload);
+}
+export function toolUnlocked(req:NextRequest,scope:ToolScope){
+  if(!toolPinConfigured())return false;
+  const value=req.cookies.get(toolCookie(scope))?.value;
+  if(!value)return false;
+  const [s,expiry,nonce,sig,...rest]=value.split(".");
+  if(rest.length||s!==scope||!/^\d+$/.test(expiry)||!/^[-\w]{32}$/.test(nonce||"")||!/^[-\w]{43}$/.test(sig||""))return false;
+  const now=Math.floor(Date.now()/1000),exp=Number(expiry);
+  return exp>now&&exp<=now+TOOL_AGE&&equal(Buffer.from(sig),Buffer.from(toolSign(s+"."+expiry+"."+nonce)));
+}
