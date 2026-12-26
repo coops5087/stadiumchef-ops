@@ -83,6 +83,10 @@ export default function OpsLinks({ section, goBack }: {
         <>
           <ToolGroup name="Suites Hot Box Tracker" accent="hot-box" Icon={Truck} ids={["push-crew", "push-manager"]} />
           <ToolGroup name="Game Day Builds" accent="game-day" Icon={BellRing} ids={["food-team", "food-chef"]} />
+          <section className="ops-tool-group ops-group-game-day">
+            <div className="ops-tool-heading"><div className="ops-tool-icon"><BookOpen size={25} strokeWidth={1.8} aria-hidden="true" /></div><h2>Suites Menu Builds</h2></div>
+            <div className="ops-access-list"><a className="ops-access-tile" href="/suites-menu-builds"><div className="ops-tile-title"><h3>Open Menu Build Catalog</h3><ChevronRight size={23} aria-hidden="true" /></div></a></div>
+          </section>
         </>
       ) : (
         <><ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} /><FoodSafetyDocuments/></>

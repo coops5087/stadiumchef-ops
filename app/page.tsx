@@ -84,6 +84,7 @@ function Dashboard({ openConcessions, openClubs, openSuites, openFoodSafety }: {
 const concessionVideos = [
   { name: "FreshMex", url: "https://youtu.be/Q3hjv_-sHbg?si=7f-kIpKV2UUzOpJ5" },
   { name: "West Nest", url: "https://youtu.be/k0zp83OocCw?si=toc8950C0du2K4qp" },
+  { name: "Chili Reheat Video", url: "/concessions/chili-reheat" },
 ];
 
 function ConcessionsDirectory({ videos, goBack, openVideos }: { videos: boolean; goBack: () => void; openVideos: () => void }) {
@@ -98,7 +99,7 @@ function ConcessionsDirectory({ videos, goBack, openVideos }: { videos: boolean;
           </div>
           <div className="ops-access-list">
             {concessionVideos.map(video => (
-              <a key={video.name} className="ops-access-tile" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open YouTube video in a new tab"}>
+              <a key={video.name} className="ops-access-tile" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open video in a new tab"}>
                 <div className="ops-tile-title">
                   <div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
                     <PlayCircle size={27} strokeWidth={1.75} aria-hidden="true" style={{color:"var(--group-accent)",flexShrink:0}} />
