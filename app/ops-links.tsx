@@ -71,7 +71,7 @@ export default function OpsLinks({ section, goBack }: {
       {suites ? (
         <>
           <ToolGroup name="Suites Hot Box Tracker" accent="hot-box" Icon={Truck} ids={["push-crew", "push-manager"]} />
-          <ToolGroup name="Game Day Builds" accent="game-day" Icon={BellRing} ids={["food-team", "food-chef"]} />
+          <ToolGroup name="Game Day Builds Alert" accent="game-day" Icon={BellRing} ids={["food-team", "food-chef"]} />
           <CollapsibleToolGroup name="Suites Menu Builds" accent="game-day" Icon={BookOpen}>
             <a className="ops-access-tile" href="/suites-menu-builds"><div className="ops-tile-title"><h3>Open Menu Build Catalog</h3><ChevronRight size={23} aria-hidden="true" /></div></a>
           </CollapsibleToolGroup>
