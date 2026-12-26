@@ -1,8 +1,7 @@
 import "server-only";
 import { getCartDepartment } from "./cart-tag-types";
 import { getCartTag } from "./cart-tag-store";
-import { currentSheet,currentPdf } from "./one-sheet-store";
-import { splitEventPDF } from "./one-sheet-split";
+import { currentSheet,readEventPDF } from "./one-sheet-store";
 import { calendarCurrent } from "./calendar-store";
 import { getFoodSafetyDocument } from "./food-safety-documents";
 import { getFoodSafetyFile } from "./food-safety-store";
@@ -45,11 +44,8 @@ export async function documentBytes(kind:string,id:string){
   if(kind==="one-sheet"){
     const m=await currentSheet(),page=Number(id);
     if(!m||!m.events.some(e=>e.page===page))return null;
-    const path=m.eventFiles?.[String(page)];
-    const result=await currentPdf(path||m.pathname);
-    if(result?.statusCode!==200)return null;
-    const bytes=await new Response(result.stream).arrayBuffer();
-    return path?bytes:new Uint8Array(await splitEventPDF(bytes,m.events,page)).buffer;
+    const bytes=await readEventPDF(m,page);
+    return bytes ? new Uint8Array(bytes).buffer : null;
   }
   return null;
 }
