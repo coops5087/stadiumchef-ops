@@ -51,10 +51,17 @@ export function role(req: NextRequest): Role | null {
   return exp>now && exp<=now+AGE && equal(Buffer.from(sig),Buffer.from(sign(r+"."+expiry+"."+nonce))) ? r : null;
 }
 export function requestOrigin(req: NextRequest) {
+  // Browser-controlled Fetch Metadata rejects cross-origin requests even when
+  // an Origin header is omitted or serialized as null by a referrer policy.
+  const site=req.headers.get("sec-fetch-site");
+  if(site && site!=="same-origin")return false;
+  const raw=req.headers.get("origin");
+  if(!raw || raw==="null")return site==="same-origin";
   try {
-    const origin = new URL(req.headers.get("origin") || "");
-    const host = req.headers.get("host");
-    return origin.host === host && (origin.protocol==="https:" || (origin.protocol==="http:" && ["localhost","127.0.0.1"].includes(origin.hostname)));
+    const origin=new URL(raw);
+    if(origin.protocol!=="https:" && !(origin.protocol==="http:" && ["localhost","127.0.0.1"].includes(origin.hostname)))return false;
+    const allowed=new Set([req.headers.get("host"),req.nextUrl.host,process.env.VERCEL_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL,"stadiumops-app.vercel.app","stadiumchef-ops.vercel.app"].filter(Boolean));
+    return allowed.has(origin.host) || site==="same-origin";
   } catch { return false; }
 }
 export const loginKey=(req: NextRequest,action="login")=>createHmac("sha256",secret()).update("attempt:"+action+":"+((req.headers.get("x-vercel-forwarded-for")||req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim())+":"+Math.floor(Date.now()/600000)).digest("hex");
