@@ -40,7 +40,7 @@ function ToolGroup({ name, accent, Icon, ids }: {
   );
 }
 
-const safetyIcons = { "hot-holding": ThermometerSun, "cold-holding": Snowflake, "temperature-training": BookOpen };
+const safetyIcons = { "hot-holding": ThermometerSun, "hot-holding-batch": ThermometerSun, "cold-holding": Snowflake, "temperature-training": BookOpen };
 function FoodSafetyDocuments() {
   return <CollapsibleToolGroup name="Food Safety Documents" accent="safety-documents" Icon={FileText} bodyClassName="ops-access-list food-safety-document-list">
       {foodSafetyDocuments.map(doc=>{
