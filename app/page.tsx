@@ -7,7 +7,7 @@ import OneSheetButton from "./one-sheet-button";
 import { COST_MENU_ENABLED } from "./feature-flags";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
-  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen,
+  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus,
   UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
@@ -108,6 +108,9 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
             </div>
           </a>
         ))}
+      </CollapsibleToolGroup>
+      <CollapsibleToolGroup name="Warehouse" accent="hot-box" Icon={Warehouse}>
+        <a className="ops-access-tile" href="/concessions/warehouse/backup-product-request"><div className="ops-tile-title"><div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}><PackagePlus size={25} strokeWidth={1.8} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/><h3>Backup Product Request</h3></div><ChevronRight size={23} aria-hidden="true"/></div></a>
       </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Staffing Grids" accent="game-day" Icon={UsersRound}>
         <a className="ops-access-tile" href="/concessions/staffing-grids"><div className="ops-tile-title"><h3>Open Staffing Grids Library</h3><ChevronRight size={23} aria-hidden="true"/></div></a>
