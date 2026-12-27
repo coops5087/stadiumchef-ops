@@ -38,7 +38,7 @@ type Screen = "dashboard" | "concessions" | "concession-videos" | "clubs" | "sui
 type IconType = typeof Home;
 
 function SidebarItem({ label, Icon, active = false, onClick }: { label: string; Icon: IconType; active?: boolean; onClick?: () => void }) {
-  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}</span></button>;
+  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}</span></button>;
 }
 
 function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
