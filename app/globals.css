@@ -1639,8 +1639,8 @@ a:focus-visible {
 
 /* High-contrast tap feedback for screen recordings; no layout shift. */
 [data-ops-tap-highlight] {
-  outline: 3px solid #ffe16b !important;
+  outline: 3px solid #ff3547 !important;
   outline-offset: -3px !important;
-  box-shadow: inset 0 0 0 3px #ffe16b, inset 0 0 24px rgba(255,225,107,.28), 0 0 13px rgba(255,225,107,.56) !important;
+  box-shadow: inset 0 0 0 3px #ff3547, inset 0 0 24px rgba(255,53,71,.28), 0 0 13px rgba(255,53,71,.56) !important;
   filter: brightness(1.38) !important;
 }
