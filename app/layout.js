@@ -2,9 +2,9 @@ import "./globals.css";
 import OpsTapFeedback from "./ops-tap-feedback";
 
 export const metadata = {
-  title: "StadiumChef Ops",
+  title: "StadiumOps",
   description: "Culinary operations platform",
-  appleWebApp: { capable: true, title: "Stadium Ops", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "StadiumOps", statusBarStyle: "black" },
   icons: { apple: [{ url: "/pwa-icon/192", sizes: "192x192", type: "image/png" }] },
 };
 

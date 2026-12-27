@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Stadium Ops",
-    short_name: "Stadium Ops",
+    name: "StadiumOps",
+    short_name: "StadiumOps",
     description: "Mercedes-Benz Stadium culinary operations",
     start_url: "/",
     scope: "/",
