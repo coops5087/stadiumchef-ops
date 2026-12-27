@@ -7,7 +7,7 @@ import OneSheetButton from "./one-sheet-button";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
   CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
-  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck,
+  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
 const departments = [
@@ -105,6 +105,9 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
             </div>
           </a>
         ))}
+      </CollapsibleToolGroup>
+      <CollapsibleToolGroup name="Staffing Grids" accent="game-day" Icon={UsersRound}>
+        <a className="ops-access-tile" href="/concessions/staffing-grids"><div className="ops-tile-title"><h3>Open Staffing Grids Library</h3><ChevronRight size={23} aria-hidden="true"/></div></a>
       </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Concessions Portion Audit" accent="food-safety" Icon={ClipboardCheck}>
         <a className="ops-access-tile" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowLeft, ChevronRight, FileText, LockKeyhole, LogOut, Truck, Calculator } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, LockKeyhole, LogOut, Truck, Calculator, UsersRound } from "lucide-react";
 
 export default function AdminHome({owner}:{owner:boolean}){
   const [password,setPassword]=useState("");
@@ -42,6 +42,9 @@ export default function AdminHome({owner}:{owner:boolean}){
         </a>
         <a href="/cost-a-menu/admin" className="sc-admin-action sc-doc-action">
           <span className="sc-action-icon"><Calculator size={25}/></span><span><strong>Vendor Price Upload</strong><small>Weekly vendor &amp; MOG price sheets</small></span><ChevronRight size={22}/>
+        </a>
+        <a href="/concessions/staffing-grids" className="sc-admin-action sc-doc-action">
+          <span className="sc-action-icon"><UsersRound size={25}/></span><span><strong>Staffing Grids</strong><small>Manage Concessions event library</small></span><ChevronRight size={22}/>
         </a>
         <a href="/admin/hot-box" className="sc-admin-action sc-tracker-action">
           <span className="sc-action-icon"><Truck size={25}/></span><span><strong>Hot Box Tracker</strong><small>Reset for a new event</small></span><ChevronRight size={22}/>
