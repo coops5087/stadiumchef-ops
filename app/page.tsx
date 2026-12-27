@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import OpsLinks from "./ops-links";
 import CollapsibleToolGroup from "./collapsible-tool-group";
 import OneSheetButton from "./one-sheet-button";
+import { COST_MENU_ENABLED } from "./feature-flags";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
-  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed,
+  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen,
   UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
@@ -19,7 +20,9 @@ const departments = [
 
 const sharedTools = [
   { name: "CULINARY DOCUMENTS", description: "Access and save culinary forms and cart tags.", icon: FileText },
-  { name: "COST A MENU ITEM", description: "Quick menu and per-guest costing tools.", icon: Calculator },
+  COST_MENU_ENABLED
+    ? { name: "COST A MENU ITEM", description: "Quick menu and per-guest costing tools.", icon: Calculator }
+    : { name: "RECIPE LIBRARY", description: "Access culinary recipes and reference guides.", icon: BookOpen },
   { name: "EVENT CALENDAR", description: "View upcoming stadium events and key culinary dates.", icon: CalendarDays },
   { name: "PHOTO DUMP", description: "Central place for event, food, and operational photos.", icon: Camera },
 ];
@@ -30,15 +33,15 @@ const navigation = [
 ] as const;
 
 const sharedNavigation = [
-  ["Culinary Documents", FileText], ["Cost a Menu Item", Calculator],
+  ["Culinary Documents", FileText], COST_MENU_ENABLED ? (["Cost a Menu Item", Calculator] as const) : (["Recipe Library", BookOpen] as const),
   ["Event Calendar", CalendarDays], ["Photo Dump", Camera], ["Food Safety", ShieldCheck],
 ] as const;
 
 type Screen = "dashboard" | "concessions" | "concession-videos" | "clubs" | "suites" | "catering" | "food-safety";
 type IconType = typeof Home;
 
-function SidebarItem({ label, Icon, active = false, onClick }: { label: string; Icon: IconType; active?: boolean; onClick?: () => void }) {
-  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}</span></button>;
+function SidebarItem({ label, Icon, active = false, comingSoon = false, onClick }: { label: string; Icon: IconType; active?: boolean; comingSoon?: boolean; onClick?: () => void }) {
+  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} disabled={comingSoon} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}{comingSoon&&<small className="sidebar-coming-soon">Coming soon</small>}</span></button>;
 }
 
 function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
@@ -52,7 +55,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={label === "Food Safety" && screen === "food-safety"} comingSoon={label === "Recipe Library"} onClick={label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );

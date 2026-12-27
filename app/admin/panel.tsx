@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { COST_MENU_ENABLED } from "../feature-flags";
 import { ArrowLeft, ChevronRight, FileText, LockKeyhole, LogOut, Truck, Calculator, UsersRound } from "lucide-react";
 
 export default function AdminHome({owner}:{owner:boolean}){
@@ -40,9 +41,9 @@ export default function AdminHome({owner}:{owner:boolean}){
         <a href="/one-sheet-admin" className="sc-admin-action sc-doc-action">
           <span className="sc-action-icon"><FileText size={25}/></span><span><strong>Culinary One-Sheeter</strong><small>Upload &amp; publish</small></span><ChevronRight size={22}/>
         </a>
-        <a href="/cost-a-menu/admin" className="sc-admin-action sc-doc-action">
+        {COST_MENU_ENABLED&&<a href="/cost-a-menu/admin" className="sc-admin-action sc-doc-action">
           <span className="sc-action-icon"><Calculator size={25}/></span><span><strong>Vendor Price Upload</strong><small>Weekly vendor &amp; MOG price sheets</small></span><ChevronRight size={22}/>
-        </a>
+        </a>}
         <a href="/concessions/staffing-grids" className="sc-admin-action sc-doc-action">
           <span className="sc-action-icon"><UsersRound size={25}/></span><span><strong>Staffing Grids</strong><small>Manage Concessions event library</small></span><ChevronRight size={22}/>
         </a>
