@@ -1653,6 +1653,6 @@ a:focus-visible {
    Reserve scrollable room in the document rather than fixing the card to the viewport. */
 @media (max-width: 760px) {
   .hub-main > .main-content:has(> .food-safety-banner) {
-    padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 }
