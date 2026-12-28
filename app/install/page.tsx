@@ -57,10 +57,10 @@ export default function InstallStadiumOps(){
       <img className={styles.appIcon} src="/pwa-icon/192" alt="StadiumOps logo" width="104" height="104"/>
       <h1>StadiumOps</h1>
       <div className={styles.venue}>
-        <p className={styles.venueText}>Built for <strong>Mercedes-Benz Stadium</strong></p>
+        <p className={styles.venueText}>Built for <strong>Mercedes-Benz Stadium<span>Food &amp; Beverage Operations</span></strong></p>
         <div className={styles.venueLogo}><img src="/mercedes-benz-stadium-logo.png" alt="Mercedes-Benz Stadium logo" width="250" height="124"/></div>
       </div>
-      <p>Install the culinary operations app on your home screen.</p>
+      <p>Install StadiumOps on your home screen.</p>
       {prompt&&<button className={styles.installButton} disabled={busy} onClick={install}><Download size={21}/>{busy?"Installing…":"Install StadiumOps"}</button>}
       {notice&&<p role="status" className={styles.notice}>{notice}</p>}
       <a href="/" className={styles.openButton}>Open StadiumOps <ArrowRight size={19}/></a>
