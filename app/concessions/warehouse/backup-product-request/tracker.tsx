@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {ArrowLeft,Check,CheckCircle2,ClipboardList,Clock3,LockKeyhole,LogOut,MapPin,PackageCheck,RefreshCw,Truck,Warehouse,X,ChevronRight} from "lucide-react";
-import {BACKUP_LOCATIONS,BACKUP_SOURCES,BACKUP_API,BACKUP_FULFILLMENT_PATH,BACKUP_LABELS,BACKUP_ORDER,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus} from "../../../backup-product-types";
+import {BACKUP_LOCATIONS,BACKUP_API,BACKUP_FULFILLMENT_PATH,BACKUP_LABELS,BACKUP_ORDER,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus} from "../../../backup-product-types";
 import BackupNotifications from "./notifications";
 import styles from "./tracker.module.css";
 
@@ -21,15 +21,15 @@ async function getJson(path:string,body?:unknown,signal?:AbortSignal){
   return data;
 }
 
-function RequestCard({record,action,onAction,locked,selected}:{record:BackupRequest;action?:boolean;onAction?:(item:BackupRequest,actor:string,source:string)=>Promise<boolean>;locked:boolean;selected:boolean}){
-  const [confirm,setConfirm]=useState(false),[actor,setActor]=useState(""),[source,setSource]=useState(""),[saving,setSaving]=useState(false);
+function RequestCard({record,action,onAction,locked,selected}:{record:BackupRequest;action?:boolean;onAction?:(item:BackupRequest,actor:string)=>Promise<boolean>;locked:boolean;selected:boolean}){
+  const [confirm,setConfirm]=useState(false),[actor,setActor]=useState(""),[saving,setSaving]=useState(false);
   const current=BACKUP_ORDER.indexOf(record.status),isPush=record.status==="requested";
   const statusStyle=record.status==="requested"?styles.requested:record.status==="pushing"?styles.pushing:styles.delivered;
   async function submit(event:FormEvent){
     event.preventDefault();
     if(!actor.trim()||saving||locked||!onAction)return;
     setSaving(true);
-    try{if(await onAction(record,actor.trim(),source))setConfirm(false);}
+    try{if(await onAction(record,actor.trim()))setConfirm(false);}
     finally{setSaving(false);}
   }
   return <article id={"backup-"+record.id} className={styles.card+" "+statusStyle+(selected?" "+styles.selected:"")}>
@@ -48,7 +48,6 @@ function RequestCard({record,action,onAction,locked,selected}:{record:BackupRequ
       <form className={styles.confirmForm} onSubmit={submit}>
         <div className={styles.confirmHeading}><strong>{isPush?"Confirm warehouse push":"Confirm stand delivery"}</strong><button className={styles.iconButton} type="button" disabled={saving} onClick={()=>setConfirm(false)} aria-label="Cancel confirmation"><X size={18}/></button></div>
         <label>Your name<input autoComplete="name" maxLength={80} value={actor} onChange={e=>setActor(e.target.value)} placeholder={isPush?"Warehouse team member":"Stand team member"} required disabled={saving}/></label>
-        {isPush&&<label>Picked from (optional)<select value={source} onChange={e=>setSource(e.target.value)} disabled={saving}><option value="">Select pick area</option>{BACKUP_SOURCES.map(item=><option key={item}>{item}</option>)}</select></label>}
         <button type="submit" className={isPush?styles.pushButton:styles.deliverButton} disabled={!actor.trim()||saving||locked}>{saving?"Saving…":isPush?"Confirm push":"Confirm delivered"}</button>
       </form>)}
   </article>;
@@ -121,9 +120,9 @@ export default function BackupFulfillment({initialDate}:{initialDate:string}){
     try{await getJson(BACKUP_API+"/auth",{action:"logout"});setRecords([]);window.location.replace(BACKUP_FULFILLMENT_PATH);}
     catch(err){busyRef.current=false;setMutationBusy(false);setError(err instanceof Error?err.message:"Unable to lock dashboard.");void refresh();}
   }
-  async function advance(record:BackupRequest,actor:string,source:string){
+  async function advance(record:BackupRequest,actor:string){
     const pushing=record.status==="requested";
-    return save({id:record.id,date:record.date,action:pushing?"push":"deliver",actor,source:pushing?source:undefined},
+    return save({id:record.id,date:record.date,action:pushing?"push":"deliver",actor},
       pushing?"Product marked as pushing to "+record.location+".":"Delivery confirmed at "+record.location+".");
   }
   const counts=Object.fromEntries(BACKUP_ORDER.map(stage=>[stage,records.filter(r=>r.status===stage).length])) as Record<BackupStatus,number>;
