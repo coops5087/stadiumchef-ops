@@ -10,10 +10,19 @@ const pdfRuntime = [
 ];
 const nextConfig: NextConfig = {
   async redirects() {
-    if (COST_MENU_ENABLED) return [];
+    // The short public address is an installation doorway, not a second
+    // web-app origin. Keep existing app sessions and push subscriptions on
+    // the canonical StadiumOps host.
+    const installHosts = ["stadiumops\\.app", "www\\.stadiumops\\.app"];
+    const installRedirects = installHosts.flatMap(value => [
+      { source: "/", has: [{ type: "host" as const, value }], destination: "https://stadiumops-app.vercel.app/install", permanent: false },
+      { source: "/:path+", has: [{ type: "host" as const, value }], destination: "https://stadiumops-app.vercel.app/:path+", permanent: false },
+    ]);
+    if (COST_MENU_ENABLED) return installRedirects;
     // Disable both legacy UI entry points and existing API access, without
     // changing or removing any retained data. 307 redirects are reversible.
     return [
+      ...installRedirects,
       { source: "/cost-a-menu/api/:path*", destination: "/api/cost-menu-paused", permanent: false },
       { source: "/api/cost-prices", destination: "/api/cost-menu-paused", permanent: false },
       { source: "/api/cost-recipes", destination: "/api/cost-menu-paused", permanent: false },
