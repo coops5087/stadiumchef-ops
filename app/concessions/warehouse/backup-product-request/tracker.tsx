@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowLeft,Check,CheckCircle2,ClipboardList,Clock3,LockKeyhole,LogOut,MapPin,PackageCheck,RefreshCw,Truck,Warehouse,X,ChevronRight} from "lucide-react";
+import {ArrowLeft,Check,CheckCircle2,ClipboardList,Clock3,LockKeyhole,LogOut,MapPin,PackageCheck,RefreshCw,Truck,Warehouse,X,ChevronRight,ChevronDown,Bell,CalendarDays} from "lucide-react";
 import {BACKUP_LOCATIONS,BACKUP_API,BACKUP_FULFILLMENT_PATH,BACKUP_LABELS,BACKUP_ORDER,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus} from "../../../backup-product-types";
 import BackupNotifications from "./notifications";
 import styles from "./tracker.module.css";
@@ -132,10 +132,9 @@ export default function BackupFulfillment({initialDate}:{initialDate:string}){
     <div className={styles.brand}>STADIUM <strong>OPS</strong></div>
     <div className={styles.fulfillmentNav}><a className="back-button persistent-back" href="/?section=warehouse"><ArrowLeft size={18}/> BACK TO WAREHOUSE</a><button type="button" className={styles.secondary} onClick={logout} disabled={mutationBusy}><LogOut size={16}/> Lock</button></div>
     <header className={styles.header}><div className={styles.headerIcon}><Warehouse size={30} strokeWidth={1.7}/></div><div><span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span><h1>Backup Product Fulfillment</h1><p className={styles.orderIntro}><LockKeyhole size={14}/> Protected warehouse dashboard</p></div></header>
-    <section className={styles.syncPanel} aria-label="Tracker date and sync">
-      <div className={styles.dateRow}><label>Request date<input aria-label="Request date" type="date" max={today} value={date} onChange={e=>chooseDate(e.target.value)} disabled={mutationBusy}/></label>{date!==today&&<button className={styles.secondary} disabled={mutationBusy} onClick={()=>chooseDate(today,"requested")}>Today</button>}</div>
+    <section className={styles.compactSync} aria-label="Tracker sync">
       <div className={styles.syncRow}><span><span className={styles.liveDot+(synced&&!syncError?" "+styles.live:"")}/>{syncError?"Sync unavailable":loading?"Connecting…":synced?"Synced "+synced:"Connecting…"}{date===today&&synced&&!syncError?" · Live":""}</span><button onClick={()=>void refresh()} className={styles.refresh} disabled={mutationBusy} aria-label="Refresh tracker"><RefreshCw size={16}/> Refresh</button></div>
-      {date!==today&&<p className={styles.historyNote}>Viewing {backupDateLabel(date)}. You can still confirm outstanding requests from this day.</p>}
+      {date!==today&&<div className={styles.historyView}><span><CalendarDays size={16}/> Viewing {backupDateLabel(date)}</span><button type="button" className={styles.secondary} disabled={mutationBusy} onClick={()=>chooseDate(today,"requested")}>Today</button></div>}
       {syncError&&<p className={styles.error} role="alert">{syncError} Tap Refresh to retry.</p>}
     </section>
     <div className={styles.workflow} aria-label="Request stages">
@@ -146,7 +145,17 @@ export default function BackupFulfillment({initialDate}:{initialDate:string}){
     <section className={styles.queueHeader}><div><h2>{tab==="requested"?"Warehouse pickup queue":tab==="pushing"?"Products on the way":"Delivery history"}</h2><p>{tab==="requested"?"Pick the product, then confirm the push.":tab==="pushing"?"Stand team: confirm once the product arrives.":"Completed requests and confirmations."}</p></div><label>Stand<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All stands</option>{Array.from(new Set([...BACKUP_LOCATIONS,...records.map(r=>r.location)])).map(item=><option key={item}>{item}</option>)}</select></label></section>
     {loading?<p className={styles.empty}>Loading requests…</p>:visible.length?<div className={styles.queue}>{visible.map(record=><RequestCard key={record.id+"-"+record.status} record={record} action onAction={advance} locked={mutationBusy} selected={selected===record.id}/>)}</div>:
       <div className={styles.empty}><Clock3 size={32}/><p>{filter?"No matching requests for this stand.":emptyText[tab]}</p></div>}
-    <BackupNotifications/>
+    <details className={styles.alertDisclosure}>
+      <summary><CalendarDays size={18}/> Event history <ChevronDown size={19}/></summary>
+      <div className={styles.historyControls}>
+        <div className={styles.dateRow}><label>Request date<input aria-label="Request date" type="date" max={today} value={date} onChange={e=>{const value=e.target.value;if(!validBackupDate(value)||value>todayRef.current||busyRef.current)return;chooseDate(value,"requested");requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"smooth"}));}} disabled={mutationBusy}/></label>{date!==today&&<button type="button" className={styles.secondary} disabled={mutationBusy} onClick={()=>{chooseDate(today,"requested");window.scrollTo({top:0,behavior:"smooth"});}}>Today</button>}</div>
+        <p className={styles.historyNote}>Choose a past event date to review requests and confirm outstanding deliveries.</p>
+      </div>
+    </details>
+    <details className={styles.alertDisclosure}>
+      <summary><Bell size={18}/> Phone notifications <ChevronDown size={19}/></summary>
+      <BackupNotifications/>
+    </details>
   </main>;
 }
 

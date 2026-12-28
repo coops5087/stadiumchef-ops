@@ -150,3 +150,18 @@
 .fulfillmentNav :global(.persistent-back) {position:static;margin-bottom:0}
 .fulfillmentNav .secondary {white-space:nowrap}
 @media(max-width:530px){.orderFormPanel{padding:15px}.orderFormPanel .form{gap:13px}.lockPanel{margin:26px 0;padding:20px}.fulfillmentNav{gap:6px}.fulfillmentNav :global(.persistent-back){font-size:12px;padding:9px}.fulfillmentNav .secondary{font-size:12px;padding:9px}}
+
+/* Compact live status and collapsed history on the fulfillment dashboard. */
+.compactSync {margin:0 0 12px}
+.compactSync .syncRow {padding:0}
+.compactSync .error {margin:9px 0 0}
+.historyView {display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:9px;padding:8px 10px;border:1px solid #52565c;border-radius:8px;background:#1c2024;color:#e4e6e9;font-size:13px;font-weight:700}
+.historyView>span {display:flex;align-items:center;gap:7px;min-width:0}
+.historyView>span svg {color:#ff9ba4;flex:none}
+.historyView .secondary {min-height:38px;white-space:nowrap;flex:none}
+.historyControls {padding:0 13px 13px}
+.historyControls .dateRow {align-items:flex-end}
+.historyControls .historyNote {font-size:12px}
+.alertDisclosure summary:focus-visible {outline:2px solid #f25966;outline-offset:2px;border-radius:8px}
+.alertDisclosure summary::marker {content:""}
+@media(prefers-reduced-motion:reduce){.alertDisclosure summary svg:last-child {transition:none}}
