@@ -50,7 +50,11 @@ function load(file){
  assert.equal((await login(testPin,"blocked-test")).status,429);
  assert.equal((await api.GET(get(date,cookie))).status,200);
  const data=(changes={})=>({action:"request",id:crypto.randomUUID(),date,product:"Chicken Tenders",location:"115 West Nest",quantity:2,unit:"Cases",requester:"Stand Chef",note:"Test only",...changes});
- assert.equal(types.BACKUP_PRODUCTS.length,8);assert.equal(types.BACKUP_LOCATIONS.length,6);
+ assert.equal(types.BACKUP_PRODUCTS.length,7);assert.equal(types.BACKUP_LOCATIONS.length,6);
+ assert.ok(types.BACKUP_PRODUCTS.includes("Chicken Wings"));
+ assert.equal(model.parseBackupCreate(data({product:"Chicken Wings"})).product,"Chicken Wings");
+ assert.throws(()=>model.parseBackupCreate(data({product:"Chicken"})),/Choose a product/);
+ assert.throws(()=>model.parseBackupCreate(data({product:"Wings"})),/Choose a product/);
  assert.equal(types.validBackupDate("2026-02-30"),false);
  assert.equal((await api.GET(get(date,cookie))).status,200);
  assert.equal((await api.POST(req(data({product:"Unknown"})))).status,400);

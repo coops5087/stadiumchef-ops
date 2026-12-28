@@ -1,5 +1,5 @@
 /** Update this catalog to add new concession products or stand locations. */
-export const BACKUP_PRODUCTS = ["Chicken Tenders", "Chicken", "Wings", "French Fries", "Burgers", "Hotdog", "Hotdog Buns", "Burger Buns"] as const;
+export const BACKUP_PRODUCTS = ["Chicken Tenders", "Chicken Wings", "French Fries", "Burgers", "Hotdog", "Hotdog Buns", "Burger Buns"] as const;
 export const BACKUP_LOCATIONS = ["115 West Nest", "120 Commissary Kitchen", "H&F Burger", "Fresh Mex", "ATL Grill", "Fanfare"] as const;
 export const BACKUP_UNITS = ["Cases", "Bags", "Boxes", "Each", "Lbs", "Trays", "Packs"] as const;
 export const BACKUP_SOURCES = ["Warehouse", "Cooler", "Freezer", "Multiple areas"] as const;
