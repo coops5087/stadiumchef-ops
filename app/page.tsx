@@ -7,7 +7,7 @@ import OneSheetButton from "./one-sheet-button";
 import { COST_MENU_ENABLED } from "./feature-flags";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
-  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus,
+  CalendarDays, Camera, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole,
   UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
@@ -111,6 +111,7 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
       </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Warehouse" accent="hot-box" Icon={Warehouse}>
         <a className="ops-access-tile" href="/concessions/warehouse/backup-product-request"><div className="ops-tile-title"><div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}><PackagePlus size={25} strokeWidth={1.8} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/><h3>Backup Product Request</h3></div><ChevronRight size={23} aria-hidden="true"/></div></a>
+        <a className="ops-access-tile" href="/concessions/warehouse/backup-product-request/fulfillment"><div className="ops-tile-title"><div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}><LockKeyhole size={25} strokeWidth={1.8} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/><h3>Backup Product Fulfillment</h3></div><ChevronRight size={23} aria-hidden="true"/></div></a>
       </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Staffing Grids" accent="game-day" Icon={UsersRound}>
         <a className="ops-access-tile" href="/concessions/staffing-grids"><div className="ops-tile-title"><h3>Open Staffing Grids Library</h3><ChevronRight size={23} aria-hidden="true"/></div></a>
@@ -200,3 +201,4 @@ export default function HomePage() {
   const department=screen==="concession-videos"?"concessions":screen==="dashboard"||screen==="food-safety"?undefined:screen;
   return <main className="app-shell" data-department={department}><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openCatering={()=>setScreen("catering")} openFoodSafety={()=>setScreen("food-safety")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:screen==="catering"?<CateringDirectory goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
 }
+

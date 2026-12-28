@@ -4,6 +4,7 @@ export const BACKUP_LOCATIONS = ["115 West Nest", "120 Commissary Kitchen", "H&F
 export const BACKUP_UNITS = ["Cases", "Bags", "Boxes", "Each", "Lbs", "Trays", "Packs"] as const;
 export const BACKUP_SOURCES = ["Warehouse", "Cooler", "Freezer", "Multiple areas"] as const;
 export const BACKUP_PATH = "/concessions/warehouse/backup-product-request";
+export const BACKUP_FULFILLMENT_PATH = BACKUP_PATH + "/fulfillment";
 export const BACKUP_API = "/api/backup-product-requests";
 export const BACKUP_DAILY_LIMIT = 1200;
 
@@ -16,6 +17,7 @@ export type BackupRequest = {
 };
 export type BackupCreate = Pick<BackupRequest, "id"|"date"|"product"|"location"|"quantity"|"unit"|"requester"|"note">;
 export type BackupTransition = { id: string; date: string; action: "push"|"deliver"; actor: string; source?: string };
+export type BackupReceipt = Pick<BackupRequest,"id"|"date"|"product"|"location"|"quantity"|"unit"|"requestedAt">;
 export type BackupResult = { record: BackupRequest; records: BackupRequest[] };
 export const BACKUP_LABELS: Record<BackupStatus, string> = {requested:"Requested",pushing:"Pushing to stand",delivered:"Delivered"};
 export const BACKUP_ORDER: BackupStatus[] = ["requested","pushing","delivered"];
@@ -41,3 +43,4 @@ export function backupDateLabel(date: string) {
 export function backupTimestamp(iso: string, date: string) {
   return (backupDate(new Date(iso))===date?"":backupDateLabel(backupDate(new Date(iso)))+" · ")+backupTime(iso);
 }
+

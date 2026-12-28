@@ -3,6 +3,7 @@ import {backupDate,validBackupDate} from "../../backup-product-types";
 import {BackupError,parseBackupCreate,parseBackupTransition} from "../../backup-product-model";
 import {backupRequests,requestBackup,transitionBackup} from "../../backup-product-store";
 import {notifyBackupRequest} from "../../backup-product-push";
+import {BACKUP_AUTH_COOKIE,validBackupSession} from "../../backup-fulfillment-auth";
 import {sameOrigin} from "../../one-sheet-auth";
 
 export const runtime="nodejs";
@@ -22,6 +23,7 @@ function allowWrite(request:NextRequest) {
   return true;
 }
 export async function GET(request:NextRequest) {
+  if(!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Fulfillment first.",401);
   const today=backupDate(),date=request.nextUrl.searchParams.get("date")||today;
   if(!validBackupDate(date)||date>today) return error("Choose today's date or an earlier date.");
   try {return reply({date,today,records:await backupRequests(date)});}
@@ -40,15 +42,22 @@ export async function POST(request:NextRequest) {
     if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)) return error("Invalid request.");
     body=parsed;
   } catch {return error("Invalid request.");}
+  if((body.action==="push"||body.action==="deliver")&&!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Fulfillment first.",401);
   try {
     const result=body.action==="request"?await requestBackup(parseBackupCreate(body)):
       body.action==="push"||body.action==="deliver"?await transitionBackup(parseBackupTransition(body)):null;
     if(!result)return error("Choose a valid action.");
     if(result.changed)after(()=>notifyBackupRequest(result.record));
-    return reply({record:result.record,records:result.records},body.action==="request"?201:200);
+    if(body.action==="request"){
+      // Public ordering never returns the queue, audit history, or fulfillment status.
+      const {id,date,product,location,quantity,unit,requestedAt}=result.record;
+      return reply({receipt:{id,date,product,location,quantity,unit,requestedAt}},201);
+    }
+    return reply({record:result.record,records:result.records});
   } catch(err) {
     if(err instanceof BackupError) return error(err.message,err.status);
     console.error("Backup product update failed",err instanceof Error?err.name:"Unknown error");
     return error("Unable to save. Retry to confirm your update.",503);
   }
 }
+

@@ -114,3 +114,39 @@
   .timelineIcon {width:23px;height:23px}
   .alertPanel .secondary {width:100%}
 }
+
+
+/* Staff ordering is separate from the protected warehouse queue. */
+.orderingShell {max-width:600px}
+.orderIntro {display:flex;gap:5px;align-items:center;color:#c0c3c9;font-size:14px;line-height:1.4;margin:6px 0 0}
+.orderFormPanel {padding:20px}
+.orderFormPanel .form {gap:16px}
+.orderFormPanel .form label {font-size:15px}
+.orderFormPanel .form input,.orderFormPanel .form select {min-height:52px}
+.orderFormPanel .primary {min-height:57px;font-size:16px}
+.orderFormPanel .error {margin:0}
+.alertDisclosure {border:1px solid #414448;border-radius:9px;background:#17191c;margin:14px 0}
+.alertDisclosure summary {display:flex;align-items:center;gap:9px;color:#d9dce0;font-size:15px;font-weight:750;cursor:pointer;min-height:49px;padding:13px;list-style:none}
+.alertDisclosure summary::-webkit-details-marker {display:none}
+.alertDisclosure summary svg:first-child {color:#f58b95}
+.alertDisclosure summary svg:last-child {margin-left:auto;transform:rotate(-90deg);transition:transform .16s}
+.alertDisclosure[open] summary svg:last-child {transform:rotate(0)}
+.alertDisclosure .alertPanel {margin:0 10px 10px}
+.receipt {background:linear-gradient(145deg,#183b25,#14251b);border:1px solid #448c5a;border-radius:12px;padding:24px;margin-bottom:15px;text-align:center;color:#d5f5dd}
+.receipt>svg {color:#91e2a6}
+.receipt h2 {margin:12px 0 6px;font-size:26px}
+.receipt p {color:#d1e4d7;margin:0 0 18px;font-size:15px}
+.receiptDetail {border:1px solid #3a7650;border-radius:8px;background:#111c1599;padding:15px;margin-bottom:18px;display:grid;gap:8px;color:#effcf1}
+.receiptDetail strong {font-size:19px;overflow-wrap:anywhere}
+.receiptDetail span {display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px}
+.lockPanel {max-width:440px;margin:36px auto;padding:24px;border:1px solid #47494d;border-top:3px solid #dc3845;border-radius:11px;background:linear-gradient(145deg,#1b1d20,#111315)}
+.lockIcon {display:grid;place-items:center;background:#3a1b21;border:1px solid #8e3a42;color:#ff8c96;width:68px;height:68px;border-radius:11px;margin:0 auto 20px}
+.lockPanel>.kicker {display:block;text-align:center}
+.lockPanel h1 {text-align:center;font-size:27px;line-height:1.14;margin:9px 0}
+.lockPanel>p {text-align:center;color:#c3c8cc;font-size:15px;line-height:1.45;margin:0 0 24px}
+.lockPanel .pinInput {text-align:center;letter-spacing:.6em;font-size:23px;min-height:55px;padding-left:calc(11px + .6em)}
+.lockPanel .error {margin:0}
+.fulfillmentNav {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fulfillmentNav :global(.persistent-back) {position:static;margin-bottom:0}
+.fulfillmentNav .secondary {white-space:nowrap}
+@media(max-width:530px){.orderFormPanel{padding:15px}.orderFormPanel .form{gap:13px}.lockPanel{margin:26px 0;padding:20px}.fulfillmentNav{gap:6px}.fulfillmentNav :global(.persistent-back){font-size:12px;padding:9px}.fulfillmentNav .secondary{font-size:12px;padding:9px}}

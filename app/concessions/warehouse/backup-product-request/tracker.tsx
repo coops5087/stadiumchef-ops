@@ -1,11 +1,11 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowLeft,Check,CheckCircle2,ChevronRight,ClipboardList,Clock3,MapPin,PackageCheck,PackagePlus,RefreshCw,Truck,Warehouse,X} from "lucide-react";
-import {BACKUP_PRODUCTS,BACKUP_LOCATIONS,BACKUP_UNITS,BACKUP_SOURCES,BACKUP_API,BACKUP_LABELS,BACKUP_ORDER,backupDate,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus} from "../../../backup-product-types";
+import {ArrowLeft,Check,CheckCircle2,ClipboardList,Clock3,LockKeyhole,LogOut,MapPin,PackageCheck,RefreshCw,Truck,Warehouse,X,ChevronRight} from "lucide-react";
+import {BACKUP_LOCATIONS,BACKUP_SOURCES,BACKUP_API,BACKUP_FULFILLMENT_PATH,BACKUP_LABELS,BACKUP_ORDER,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus} from "../../../backup-product-types";
 import BackupNotifications from "./notifications";
 import styles from "./tracker.module.css";
 
-type Tab="new"|BackupStatus;
+type Tab=BackupStatus;
 const stages=[
   {stage:"requested" as const,label:"Warehouse",sub:"Requested",Icon:ClipboardList},
   {stage:"pushing" as const,label:"On the way",sub:"Pushing",Icon:Truck},
@@ -16,6 +16,7 @@ async function getJson(path:string,body?:unknown,signal?:AbortSignal){
   const response=await fetch(path,body===undefined?{cache:"no-store",signal}:
     {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal});
   const data=await response.json().catch(()=>({}));
+  if(response.status===401){window.location.reload();throw new Error("Unlock Fulfillment to continue.");}
   if(!response.ok)throw new Error(data.error||"Connection failed. Try again.");
   return data;
 }
@@ -53,17 +54,16 @@ function RequestCard({record,action,onAction,locked,selected}:{record:BackupRequ
   </article>;
 }
 
-export default function BackupTracker({initialDate}:{initialDate:string}){
-  const [today,setToday]=useState(initialDate),[date,setDate]=useState(initialDate),[tab,setTab]=useState<Tab>("new");
+export default function BackupFulfillment({initialDate}:{initialDate:string}){
+  const [today,setToday]=useState(initialDate),[date,setDate]=useState(initialDate),[tab,setTab]=useState<Tab>("requested");
   const [records,setRecords]=useState<BackupRequest[]>([]),[loading,setLoading]=useState(true),[synced,setSynced]=useState(""),[syncError,setSyncError]=useState("");
-  const [product,setProduct]=useState(""),[location,setLocation]=useState(""),[quantity,setQuantity]=useState(""),[unit,setUnit]=useState("Cases"),[requester,setRequester]=useState(""),[note,setNote]=useState("");
   const [filter,setFilter]=useState(""),[mutationBusy,setMutationBusy]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState(""),[selected,setSelected]=useState("");
-  const dateRef=useRef(initialDate),busyRef=useRef(false),epoch=useRef(0),fetching=useRef<AbortController|null>(null),retry=useRef<{signature:string;id:string}|null>(null),deepLink=useRef("");
+  const dateRef=useRef(initialDate),busyRef=useRef(false),epoch=useRef(0),fetching=useRef<AbortController|null>(null),deepLink=useRef("");
   const todayRef=useRef(initialDate);
   function chooseDate(value:string,selectTab?:Tab){
     if(!validBackupDate(value)||value>todayRef.current||busyRef.current)return;
     if(dateRef.current!==value){epoch.current++;fetching.current?.abort();dateRef.current=value;setDate(value);setRecords([]);setLoading(true);setSynced("");setSyncError("");}
-    if(selectTab)setTab(selectTab);else if(value!==todayRef.current)setTab(old=>old==="new"?"requested":old);
+    if(selectTab)setTab(selectTab);
     setError("");setSuccess("");setSelected("");setFilter("");
   }
   useEffect(()=>{
@@ -97,12 +97,12 @@ export default function BackupTracker({initialDate}:{initialDate:string}){
     const resume=()=>{if(document.visibilityState==="visible")void refresh();};
     const timer=window.setInterval(resume,20000);
     document.addEventListener("visibilitychange",resume);window.addEventListener("online",resume);window.addEventListener("focus",resume);
-    return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);window.removeEventListener("focus",resume);fetching.current?.abort();fetching.current=null;};
+    const restored=(e:PageTransitionEvent)=>{if(e.persisted)window.location.reload();};window.addEventListener("pageshow",restored);
+    return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",resume);window.removeEventListener("online",resume);window.removeEventListener("focus",resume);window.removeEventListener("pageshow",restored);fetching.current?.abort();fetching.current=null;};
   },[date,refresh]);
   function changeTab(next:Tab){
     if(busyRef.current)return;
     setError("");setSuccess("");setSelected("");
-    if(next==="new"&&dateRef.current!==todayRef.current){chooseDate(todayRef.current,"new");return;}
     setTab(next);
   }
   async function save(body:unknown,successMessage:string){
@@ -115,15 +115,11 @@ export default function BackupTracker({initialDate}:{initialDate:string}){
     }catch(err){setError(err instanceof Error?err.message:"Could not save. Try again.");return false;}
     finally{busyRef.current=false;setMutationBusy(false);void refresh();}
   }
-  async function submitRequest(event:FormEvent){
-    event.preventDefault();
-    if(busyRef.current||!product||!location||!requester.trim()||!(Number(quantity)>0))return;
-    const fields={date:dateRef.current,product,location,quantity:Number(quantity),unit,requester:requester.trim(),note:note.trim()};
-    const signature=JSON.stringify(fields);
-    if(retry.current?.signature!==signature)retry.current={signature,id:crypto.randomUUID()};
-    if(await save({action:"request",id:retry.current.id,...fields},"Request sent to the warehouse.")){
-      retry.current=null;setProduct("");setQuantity("");setNote("");
-    }
+  async function logout(){
+    if(busyRef.current)return;
+    busyRef.current=true;setMutationBusy(true);setError("");epoch.current++;fetching.current?.abort();fetching.current=null;
+    try{await getJson(BACKUP_API+"/auth",{action:"logout"});setRecords([]);window.location.replace(BACKUP_FULFILLMENT_PATH);}
+    catch(err){busyRef.current=false;setMutationBusy(false);setError(err instanceof Error?err.message:"Unable to lock dashboard.");void refresh();}
   }
   async function advance(record:BackupRequest,actor:string,source:string){
     const pushing=record.status==="requested";
@@ -131,13 +127,12 @@ export default function BackupTracker({initialDate}:{initialDate:string}){
       pushing?"Product marked as pushing to "+record.location+".":"Delivery confirmed at "+record.location+".");
   }
   const counts=Object.fromEntries(BACKUP_ORDER.map(stage=>[stage,records.filter(r=>r.status===stage).length])) as Record<BackupStatus,number>;
-  const visible=records.filter(r=>tab==="new"||r.status===tab).filter(r=>tab==="new"||!filter||r.location===filter)
-    .sort((a,b)=>tab==="requested"?a.requestedAt.localeCompare(b.requestedAt):tab==="pushing"?(a.pushedAt||"").localeCompare(b.pushedAt||""):tab==="delivered"?(b.deliveredAt||"").localeCompare(a.deliveredAt||""):b.requestedAt.localeCompare(a.requestedAt));
+  const visible=records.filter(r=>r.status===tab).filter(r=>!filter||r.location===filter)
+    .sort((a,b)=>tab==="requested"?a.requestedAt.localeCompare(b.requestedAt):tab==="pushing"?(a.pushedAt||"").localeCompare(b.pushedAt||""):(b.deliveredAt||"").localeCompare(a.deliveredAt||""));
   return <main className={styles.shell}>
     <div className={styles.brand}>STADIUM <strong>OPS</strong></div>
-    <a className="back-button persistent-back" href="/?section=concessions"><ArrowLeft size={18}/> BACK TO CONCESSIONS</a>
-    <header className={styles.header}><div className={styles.headerIcon}><Warehouse size={30} strokeWidth={1.7}/></div><div><span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span><h1>Backup Product Request</h1></div></header>
-    <BackupNotifications/>
+    <div className={styles.fulfillmentNav}><a className="back-button persistent-back" href="/?section=concessions"><ArrowLeft size={18}/> BACK TO CONCESSIONS</a><button type="button" className={styles.secondary} onClick={logout} disabled={mutationBusy}><LogOut size={16}/> Lock</button></div>
+    <header className={styles.header}><div className={styles.headerIcon}><Warehouse size={30} strokeWidth={1.7}/></div><div><span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span><h1>Backup Product Fulfillment</h1><p className={styles.orderIntro}><LockKeyhole size={14}/> Protected warehouse dashboard</p></div></header>
     <section className={styles.syncPanel} aria-label="Tracker date and sync">
       <div className={styles.dateRow}><label>Request date<input aria-label="Request date" type="date" max={today} value={date} onChange={e=>chooseDate(e.target.value)} disabled={mutationBusy}/></label>{date!==today&&<button className={styles.secondary} disabled={mutationBusy} onClick={()=>chooseDate(today,"requested")}>Today</button>}</div>
       <div className={styles.syncRow}><span><span className={styles.liveDot+(synced&&!syncError?" "+styles.live:"")}/>{syncError?"Sync unavailable":loading?"Connecting…":synced?"Synced "+synced:"Connecting…"}{date===today&&synced&&!syncError?" · Live":""}</span><button onClick={()=>void refresh()} className={styles.refresh} disabled={mutationBusy} aria-label="Refresh tracker"><RefreshCw size={16}/> Refresh</button></div>
@@ -147,22 +142,12 @@ export default function BackupTracker({initialDate}:{initialDate:string}){
     <div className={styles.workflow} aria-label="Request stages">
       {stages.map(({stage,label,sub,Icon})=><button key={stage} type="button" className={styles.stage+" "+(stage===tab?styles.activeStage:"")} data-stage={stage} disabled={mutationBusy} onClick={()=>changeTab(stage)} aria-pressed={stage===tab}><div><Icon size={21}/><strong>{loading?"—":counts[stage]}</strong></div><span>{label}</span><small>{sub}</small></button>)}
     </div>
-    <button type="button" className={styles.newButton+(tab==="new"?" "+styles.newActive:"")} aria-pressed={tab==="new"} onClick={()=>changeTab("new")} disabled={mutationBusy}><PackagePlus size={23}/> New product request <ChevronRight size={21}/></button>
     {error&&<div className={styles.error} role="alert">{error}</div>}
     {success&&<div className={styles.success} role="status"><CheckCircle2 size={21}/>{success}</div>}
-    {tab==="new"?<section className={styles.formPanel}>
-      <h2>Request backup product</h2>
-      <form className={styles.form} onSubmit={submitRequest}>
-        <label>Product<select required value={product} onChange={e=>setProduct(e.target.value)} disabled={mutationBusy}><option value="">Select product</option>{BACKUP_PRODUCTS.map(item=><option key={item}>{item}</option>)}</select></label>
-        <label>Going to<select required value={location} onChange={e=>setLocation(e.target.value)} disabled={mutationBusy}><option value="">Select concession stand</option>{BACKUP_LOCATIONS.map(item=><option key={item}>{item}</option>)}</select></label>
-        <div className={styles.formSplit}><label>Quantity<input required type="number" inputMode="decimal" min=".01" max="9999" step=".01" placeholder="0" value={quantity} onChange={e=>setQuantity(e.target.value)} disabled={mutationBusy}/></label><label>Unit<select value={unit} onChange={e=>setUnit(e.target.value)} disabled={mutationBusy}>{BACKUP_UNITS.map(item=><option key={item}>{item}</option>)}</select></label></div>
-        <label>Requested by<input required type="text" autoComplete="name" placeholder="Enter your name" maxLength={80} value={requester} onChange={e=>setRequester(e.target.value)} disabled={mutationBusy}/></label>
-        <label>Notes (optional)<textarea rows={2} placeholder="Special instructions" maxLength={250} value={note} onChange={e=>setNote(e.target.value)} disabled={mutationBusy}/></label>
-        <button type="submit" className={styles.primary} disabled={mutationBusy||loading||date!==today||!product||!location||!requester.trim()||!(Number(quantity)>0)}><PackagePlus size={19}/>{mutationBusy?"Sending request…":"Submit request"}</button>
-      </form>
-    </section>:<section className={styles.queueHeader}><div><h2>{tab==="requested"?"Warehouse pickup queue":tab==="pushing"?"Products on the way":"Delivery history"}</h2><p>{tab==="requested"?"Pick the product, then confirm the push.":tab==="pushing"?"Stand team: confirm once the product arrives.":"Completed requests and confirmations."}</p></div><label>Stand<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All stands</option>{Array.from(new Set([...BACKUP_LOCATIONS,...records.map(r=>r.location)])).map(item=><option key={item}>{item}</option>)}</select></label></section>}
-    {tab==="new"&&records.length>0&&<h2 className={styles.recentHeading}>Recent requests</h2>}
-    {loading?<p className={styles.empty}>Loading requests…</p>:visible.length?<div className={styles.queue}>{(tab==="new"?visible.slice(0,5):visible).map(record=><RequestCard key={record.id+"-"+record.status} record={record} action={tab!=="new"} onAction={advance} locked={mutationBusy} selected={selected===record.id}/>)}</div>:
-      tab!=="new"?<div className={styles.empty}><Clock3 size={32}/><p>{filter?"No matching requests for this stand.":emptyText[tab]}</p></div>:null}
+    <section className={styles.queueHeader}><div><h2>{tab==="requested"?"Warehouse pickup queue":tab==="pushing"?"Products on the way":"Delivery history"}</h2><p>{tab==="requested"?"Pick the product, then confirm the push.":tab==="pushing"?"Stand team: confirm once the product arrives.":"Completed requests and confirmations."}</p></div><label>Stand<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All stands</option>{Array.from(new Set([...BACKUP_LOCATIONS,...records.map(r=>r.location)])).map(item=><option key={item}>{item}</option>)}</select></label></section>
+    {loading?<p className={styles.empty}>Loading requests…</p>:visible.length?<div className={styles.queue}>{visible.map(record=><RequestCard key={record.id+"-"+record.status} record={record} action onAction={advance} locked={mutationBusy} selected={selected===record.id}/>)}</div>:
+      <div className={styles.empty}><Clock3 size={32}/><p>{filter?"No matching requests for this stand.":emptyText[tab]}</p></div>}
+    <BackupNotifications/>
   </main>;
 }
+
