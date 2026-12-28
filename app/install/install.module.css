@@ -12,8 +12,8 @@
 .hero .notice {font-size:13px;color:#a4e4b5}
 .guides {display:grid;gap:12px;margin:14px 0}
 .guide {background:linear-gradient(135deg,#1c1e21,#141618);border:1px solid #3d4146;border-radius:12px;padding:17px 18px}
-.guide h2 {display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 13px;color:#f9f9f7}
-.guide h2>svg {color:#f5868e;flex:none}
+.guide h3 {display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 13px;color:#f9f9f7}
+.guide h3>svg {color:#f5868e;flex:none}
 .guide ol {list-style:none;counter-reset:steps;margin:0;padding:0;display:grid;gap:12px}
 .guide li {counter-increment:steps;position:relative;padding-left:30px;font-size:14px;line-height:1.5;color:#d4d7db}
 .guide li:before {content:counter(steps);position:absolute;left:0;top:0;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#372127;color:#ff9da5;border:1px solid #77414a;font-size:12px;font-weight:750}
@@ -29,3 +29,5 @@
 .venueLogo {width:clamp(145px,43vw,180px);flex:none;padding:5px 7px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center}
 .venueLogo img {display:block;width:100%;height:auto}
 @media(max-width:350px){.venue{padding:8px;gap:9px}.hero .venueText{font-size:12px}.venueText strong{font-size:14px}}
+
+.installHeading {text-align:center;font-size:clamp(21px,5.7vw,29px);line-height:1.16;font-weight:900;letter-spacing:.15px;color:#ff8a93;margin:10px 0 3px;padding:0 4px;text-wrap:balance}

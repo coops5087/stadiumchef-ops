@@ -36,7 +36,7 @@ export default function InstallStadiumOps(){
     finally{setPrompt(null);setBusy(false);}
   }
   const iphone=<section className={styles.guide} aria-labelledby="iphone-title">
-    <h2 id="iphone-title"><Smartphone size={20} aria-hidden="true"/> iPhone &amp; iPad</h2>
+    <h3 id="iphone-title"><Smartphone size={20} aria-hidden="true"/> iPhone &amp; iPad</h3>
     <ol>
       <li>Open this page in Safari.</li>
       <li>Tap <strong>Share</strong> <Share size={18} aria-hidden="true"/> (or the page menu, then Share).</li>
@@ -45,7 +45,7 @@ export default function InstallStadiumOps(){
     </ol>
   </section>;
   const android=<section className={styles.guide} aria-labelledby="android-title">
-    <h2 id="android-title"><Smartphone size={20} aria-hidden="true"/> Android</h2>
+    <h3 id="android-title"><Smartphone size={20} aria-hidden="true"/> Android</h3>
     <ol>
       <li>Open this page in Chrome.</li>
       <li>Tap the browser menu <Ellipsis size={18} aria-hidden="true"/>.</li>
@@ -60,14 +60,14 @@ export default function InstallStadiumOps(){
         <p className={styles.venueText}>Built for <strong>Mercedes-Benz Stadium<span>Food &amp; Beverage Operations</span></strong></p>
         <div className={styles.venueLogo}><img src="/mercedes-benz-stadium-logo.png" alt="Mercedes-Benz Stadium logo" width="250" height="124"/></div>
       </div>
-      <p>Install StadiumOps on your home screen.</p>
       {prompt&&<button className={styles.installButton} disabled={busy} onClick={install}><Download size={21}/>{busy?"Installing…":"Install StadiumOps"}</button>}
       {notice&&<p role="status" className={styles.notice}>{notice}</p>}
       <a href="/" className={styles.openButton}>Open StadiumOps <ArrowRight size={19}/></a>
     </section>
-    <div className={styles.guides}>
+    <section className={styles.guides} aria-labelledby="install-guide-title">
+      <h2 id="install-guide-title" className={styles.installHeading}>ADD TO YOUR HOME SCREEN</h2>
       {device==="android"?<>{android}{iphone}</>:<>{iphone}{android}</>}
-    </div>
+    </section>
     <p className={styles.footer}>After installing, open StadiumOps from your home screen and enable any alerts you need.</p>
   </main>;
 }
