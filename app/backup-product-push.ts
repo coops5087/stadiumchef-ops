@@ -2,6 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import {get,put,BlobPreconditionFailedError} from "@vercel/blob";
 import {BackupError} from "./backup-product-model";
+import {readBackupBlobForWrite,pauseBackupRetry} from "./backup-blob-version";
 import {BACKUP_PATH,type BackupRequest} from "./backup-product-types";
 
 type Subscription={endpoint:string;keys:{p256dh:string;auth:string}};
@@ -36,25 +37,29 @@ export function cleanSubscription(body:unknown):Subscription {
   if(!validSubscription(body))throw new BackupError("Invalid notification subscription.");
   return {endpoint:body.endpoint,keys:{p256dh:body.keys.p256dh,auth:body.keys.auth}};
 }
-async function readSubscriptions(){
-  const result=await get(subscriptionPath,{...access,useCache:false});
-  if(!result)return {items:[] as Subscription[],etag:""};
-  if(result.statusCode!==200)throw new Error("Cannot read notification subscriptions");
-  const data=await new Response(result.stream).json();
+async function readSubscriptions(forWrite=false){
+  const version=forWrite?await readBackupBlobForWrite(subscriptionPath):null;
+  const result=forWrite?null:await get(subscriptionPath,{...access,useCache:false});
+  if(!version&&!result)return {items:[] as Subscription[],etag:""};
+  if(result&&result.statusCode!==200)throw new Error("Cannot read notification subscriptions");
+  const data=version?version.data:await new Response(result!.stream).json();
   if(!Array.isArray(data.items)||!data.items.every(validSubscription))throw new Error("Invalid notification subscription store");
-  return {items:data.items as Subscription[],etag:result.blob.etag};
+  return {items:data.items as Subscription[],etag:version?.etag??result!.blob.etag};
 }
 async function updateSubscriptions(transform:(items:Subscription[])=>Subscription[]) {
-  for(let attempt=0;attempt<8;attempt++){
-    const old=await readSubscriptions(),items=transform(old.items);
-    if(items===old.items)return;
+  for(let attempt=0;attempt<10;attempt++){
+    let creating=false;
     try{
+      const old=await readSubscriptions(true),items=transform(old.items);
+      if(items===old.items)return;
+      creating=!old.etag;
       await put(subscriptionPath,JSON.stringify({items}),{...access,contentType:"application/json",cacheControlMaxAge:60,
         ...(old.etag?{ifMatch:old.etag,allowOverwrite:true}:{allowOverwrite:false})});
       return;
     }catch(error){
-      if(error instanceof BlobPreconditionFailedError)continue;
-      if(!old.etag&&(await readSubscriptions()).etag)continue;
+      if(error instanceof BlobPreconditionFailedError||(creating&&error instanceof Error&&/already exists/i.test(error.message))){
+        await pauseBackupRetry(attempt);continue;
+      }
       throw error;
     }
   }

@@ -1,6 +1,7 @@
 import "server-only";
 import {createHmac,randomBytes,scrypt,timingSafeEqual} from "node:crypto";
-import {get,put,BlobPreconditionFailedError} from "@vercel/blob";
+import {put,BlobPreconditionFailedError} from "@vercel/blob";
+import {readBackupBlobForWrite,pauseBackupRetry} from "./backup-blob-version";
 
 export const BACKUP_AUTH_COOKIE="stadium_backup_fulfillment";
 export const BACKUP_AUTH_AGE=12*60*60;
@@ -51,23 +52,25 @@ function ipKey(ip:string){
 async function changeThrottle<T>(work:(slot:Slot)=>{value:T;write:boolean},at=Date.now()):Promise<T>{
   const window=Math.floor(at/windowMs);
   for(let attempt=0;attempt<8;attempt++){
-    const blob=await get(limiterPath,{...access,useCache:false});
-    let slot:Slot={window,total:0,ips:{}};
-    if(blob){
-      if(blob.statusCode!==200)throw new Error("Unable to read PIN attempts");
-      const saved=await new Response(blob.stream).json();
-      if(!Number.isInteger(saved.window)||!Number.isInteger(saved.total)||!saved.ips||typeof saved.ips!=="object"||Array.isArray(saved.ips))throw new Error("Invalid PIN attempt ledger");
-      if(saved.window===window)slot=saved as Slot;
-    }
-    const {value,write}=work(slot);
-    if(!write)return value;
+    let creating=false;
     try{
+      const blob=await readBackupBlobForWrite(limiterPath);
+      let slot:Slot={window,total:0,ips:{}};
+      if(blob){
+        const saved=blob.data;
+        if(!Number.isInteger(saved.window)||!Number.isInteger(saved.total)||!saved.ips||typeof saved.ips!=="object"||Array.isArray(saved.ips))throw new Error("Invalid PIN attempt ledger");
+        if(saved.window===window)slot=saved as Slot;
+      }
+      const {value,write}=work(slot);
+      if(!write)return value;
+      creating=!blob;
       await put(limiterPath,JSON.stringify(slot),{...access,contentType:"application/json",cacheControlMaxAge:60,
-        ...(blob?{ifMatch:blob.blob.etag,allowOverwrite:true}:{allowOverwrite:false})});
+        ...(blob?{ifMatch:blob.etag,allowOverwrite:true}:{allowOverwrite:false})});
       return value;
     }catch(error){
-      if(error instanceof BlobPreconditionFailedError)continue;
-      if(!blob&&(await get(limiterPath,{...access,useCache:false})))continue;
+      if(error instanceof BlobPreconditionFailedError||(creating&&error instanceof Error&&/already exists/i.test(error.message))){
+        await pauseBackupRetry(attempt);continue;
+      }
       throw error;
     }
   }

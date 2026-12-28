@@ -1,10 +1,12 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),ts=require("typescript"),crypto=require("node:crypto");
-const {BlobPreconditionFailedError}=require("@vercel/blob");
+const {BlobPreconditionFailedError,BlobNotFoundError}=require("@vercel/blob");
 const next=require("next/server"),webpush=require("web-push"),memory=new Map(),afterJobs=[],notifications=[];
 let sequence=0;
 const mockBlob={
- BlobPreconditionFailedError,
- async get(name){const entry=memory.get(name);return entry?{statusCode:200,stream:new Response(entry.bytes).body,blob:{etag:entry.etag}}:null;},
+ BlobPreconditionFailedError,BlobNotFoundError,
+ async head(name){const entry=memory.get(name);if(!entry)throw new BlobNotFoundError();return {etag:entry.etag};},
+ // Simulate a download ETag that differs from the conditional-write version.
+ async get(name){const entry=memory.get(name);return entry?{statusCode:200,stream:new Response(entry.bytes).body,blob:{etag:'"download-'+entry.etag+'"'}}:null;},
  async put(name,data,options){assert.equal(options.access,"private");const current=memory.get(name);if(options.ifMatch&&current?.etag!==options.ifMatch)throw new BlobPreconditionFailedError();if(current&&!options.allowOverwrite)throw Error("Already exists");memory.set(name,{bytes:Buffer.from(data),etag:String(++sequence)});return {};}
 };
 const cache=new Map();
@@ -103,6 +105,6 @@ function load(file){
  assert.equal((await subscribe({endpoint:subscription.endpoint},"unsubscribe")).status,200);
  await push.notifyBackupRequest(done);assert.equal(notifications.length,4);
  assert.ok([...memory.keys()].every(key=>key.startsWith("concessions-backup-product-requests/")));
- console.log("PASS: public receipt isolation, server-protected reads and transitions, signed PIN session, durable throttling, logout, concurrency, idempotent retries, audit history, subscription and notification fanout.");
+ console.log("PASS: differing download/write versions, public receipt isolation, server-protected reads and transitions, signed PIN session, durable throttling, logout, concurrency, idempotent retries, audit history, subscription and notification fanout.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
