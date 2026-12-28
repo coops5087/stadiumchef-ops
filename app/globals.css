@@ -1648,3 +1648,11 @@ a:focus-visible {
 .sidebar-item:disabled {cursor:default;opacity:.7}
 .sidebar-item:disabled:hover {background:transparent}
 .sidebar-coming-soon {display:block;font-size:11px;text-transform:uppercase;letter-spacing:.55px;color:#a8a8a8;margin-top:3px;font-weight:700}
+
+/* Keep the last dashboard card clear of iOS Safari's changing browser chrome.
+   Reserve scrollable room in the document rather than fixing the card to the viewport. */
+@media (max-width: 760px) {
+  .hub-main > .main-content:has(> .food-safety-banner) {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  }
+}
