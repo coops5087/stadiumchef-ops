@@ -130,7 +130,7 @@ export default function BackupFulfillment({initialDate}:{initialDate:string}){
     .sort((a,b)=>tab==="requested"?a.requestedAt.localeCompare(b.requestedAt):tab==="pushing"?(a.pushedAt||"").localeCompare(b.pushedAt||""):(b.deliveredAt||"").localeCompare(a.deliveredAt||""));
   return <main className={styles.shell}>
     <div className={styles.brand}>STADIUM <strong>OPS</strong></div>
-    <div className={styles.fulfillmentNav}><a className="back-button persistent-back" href="/?section=concessions"><ArrowLeft size={18}/> BACK TO CONCESSIONS</a><button type="button" className={styles.secondary} onClick={logout} disabled={mutationBusy}><LogOut size={16}/> Lock</button></div>
+    <div className={styles.fulfillmentNav}><a className="back-button persistent-back" href="/?section=warehouse"><ArrowLeft size={18}/> BACK TO WAREHOUSE</a><button type="button" className={styles.secondary} onClick={logout} disabled={mutationBusy}><LogOut size={16}/> Lock</button></div>
     <header className={styles.header}><div className={styles.headerIcon}><Warehouse size={30} strokeWidth={1.7}/></div><div><span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span><h1>Backup Product Fulfillment</h1><p className={styles.orderIntro}><LockKeyhole size={14}/> Protected warehouse dashboard</p></div></header>
     <section className={styles.syncPanel} aria-label="Tracker date and sync">
       <div className={styles.dateRow}><label>Request date<input aria-label="Request date" type="date" max={today} value={date} onChange={e=>chooseDate(e.target.value)} disabled={mutationBusy}/></label>{date!==today&&<button className={styles.secondary} disabled={mutationBusy} onClick={()=>chooseDate(today,"requested")}>Today</button>}</div>

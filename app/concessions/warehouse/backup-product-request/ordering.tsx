@@ -32,7 +32,7 @@ export default function BackupOrdering({initialDate}:{initialDate:string}){
   function newRequest(){setReceipt(null);setError("");requestAnimationFrame(()=>productRef.current?.focus());}
   return <main className={styles.shell+" "+styles.orderingShell}>
     <div className={styles.brand}>STADIUM <strong>OPS</strong></div>
-    <a className="back-button persistent-back" href="/?section=concessions"><ArrowLeft size={18}/> BACK TO CONCESSIONS</a>
+    <a className="back-button persistent-back" href="/?section=warehouse"><ArrowLeft size={18}/> BACK TO WAREHOUSE</a>
     <header className={styles.header}><div className={styles.headerIcon}><PackagePlus size={30}/></div><div><span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span><h1>Backup Product Request</h1><p className={styles.orderIntro}>Send a product request to the warehouse.</p></div></header>
     {receipt?<div ref={receiptRef} className={styles.receipt} role="status">
       <CheckCircle2 size={37}/>

@@ -124,9 +124,6 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
           </a>
         ))}
       </CollapsibleToolGroup>
-      <CollapsibleToolGroup name="Warehouse" accent="hot-box" Icon={Warehouse}>
-        <WarehouseLinks/>
-      </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Staffing Grids" accent="game-day" Icon={UsersRound}>
         <a className="ops-access-tile" href="/concessions/staffing-grids"><div className="ops-tile-title"><h3>Open Staffing Grids Library</h3><ChevronRight size={23} aria-hidden="true"/></div></a>
       </CollapsibleToolGroup>
