@@ -2,10 +2,13 @@
 // This is a menu-description reference, not a verified recipe/allergen matrix.
 // Only explicitly named ingredients or dietary markers support "menu indicates".
 // Never treat unlisted allergens, vegan, vegetarian or avoiding-gluten tags as absence.
+import { matrixRows, type MatrixRow } from "./mls-matrix";
+import { nflCategories } from "./nfl-menu";
+
 export const majorAllergens = ["Milk","Egg","Fish","Crustacean Shellfish","Tree Nuts","Peanuts","Wheat","Soy","Sesame"] as const;
 export type MajorAllergen = typeof majorAllergens[number];
 type Marker = "Vegan" | "Vegetarian" | "Avoiding Gluten" | "Contains Nuts";
-type Item = {
+export type Item = {
   name: string;
   description: string;
   indicated: readonly MajorAllergen[];
@@ -15,8 +18,8 @@ type Item = {
   note?: string;
   aliases?: string;
 };
-export type MenuEntry = Item & { id: string; category: string; page: number };
-export type MenuCategory = { id: string; name: string; section: "Food" | "Beverages"; entries: MenuEntry[] };
+export type MenuEntry = Item & { id: string; category: string; page: number; menu: "MLS" | "NFL"; matrix: MatrixRow[]; sheetOnly?: boolean };
+export type MenuCategory = { id: string; name: string; menu: "MLS" | "NFL"; section: "Food" | "Beverages"; entries: MenuEntry[] };
 const item = (name: string, description: string, indicated: readonly MajorAllergen[] = [], check: readonly MajorAllergen[] = [], review = "", markers: readonly Marker[] = [], note?: string, aliases?: string): Item =>
   ({name,description,indicated,check,review,markers,note,aliases});
 const milk = ["Milk"] as const;
@@ -143,9 +146,9 @@ const spirits = [
  ...namedBeverages(["Owen’s Margarita Mix","Owen’s Espresso Martini Mix","Owen’s Ginger Beer","Cranberry Juice","Orange Juice","Pineapple Juice","Seagram’s Tonic Water","Seagram’s Club Soda","Lemons + Limes"],"Bar supply"),
 ];
 function category(id:string,name:string,section:"Food"|"Beverages",page:number,items:Item[],secondPageAt?:number):MenuCategory {
- return {id,name,section,entries:items.map((entry,index)=>({...entry,check:entry.check.filter(a=>!entry.indicated.includes(a)),id:id+"-"+(index+1),category:name,page:page+(secondPageAt!==undefined&&index>=secondPageAt?1:0)}))};
+ return {id,name,section,menu:"MLS",entries:items.map((entry,index)=>({...entry,check:entry.check.filter(a=>!entry.indicated.includes(a)),id:id+"-"+(index+1),category:name,menu:"MLS",matrix:[],page:page+(secondPageAt!==undefined&&index>=secondPageAt?1:0)}))};
 }
-export const menuCategories: MenuCategory[] = [
+const originalCategories: MenuCategory[] = [
  category("snacks","Snacks + Appetizers","Food",6,snacks,5),
  category("salads","Salads + Sandwiches","Food",8,salads),
  category("entrees","Entrées","Food",9,entrees),
@@ -159,10 +162,20 @@ export const menuCategories: MenuCategory[] = [
  category("wine","Wine","Beverages",14,wines),
  category("spirits","Spirits + Mixers","Beverages",15,spirits),
 ];
+// Preserve all original menu entries and IDs. Add sheet-listed wing flavors and
+// sheet-only items, without inventing recipe descriptions or menu availability.
+const mlsFlavors = (["Buffalo","Lemon Pepper","Golden Spike"] as const).map(flavor=>({...wings,name:"ATL Wings - "+flavor,description:"Fried wings tossed in "+flavor+" seasoning, served with celery, blue cheese and ranch dressing.",review:"Verify the exact "+flavor+" seasoning, coating, dressings and fryer."}));
+const flavorCategory=category("mls-wing-flavors","ATL Wings — Individual Flavors","Food",9,mlsFlavors);
+const additions=category("mls-matrix-additions","Allergen Spreadsheet Additions","Food",0,[
+ item("Mediterranean Crudité Platter","Listed in the MLS allergen spreadsheet; not described in the supplied MLS menu PDF.",[],[],"Verify current availability and complete recipe/labels.",[],undefined,"crudite vegetables"),
+ item("Nothing Bundt Cakes Bundlets","Listed in the MLS allergen spreadsheet; not described in the supplied MLS menu PDF.",[],[],"Verify current availability, specific flavor and supplier labels."),
+]);
+additions.entries=additions.entries.map(e=>({...e,sheetOnly:true}));
+export const menuCategories: MenuCategory[] = [...originalCategories,flavorCategory,additions,...nflCategories].map(c=>({...c,entries:c.entries.map(e=>({...e,matrix:matrixRows(e.name,e.menu)}))}));
 export const menuEntries=menuCategories.flatMap(c=>c.entries);
 export function normalizeSearch(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim();}
 export function matchesMenu(entry:MenuEntry,query:string){
  const normalized=normalizeSearch(query);
- const text=normalizeSearch([entry.name,entry.category,entry.description,entry.aliases||""].join(" "));
+ const text=normalizeSearch([entry.name,entry.category,entry.menu,entry.description,entry.aliases||""].join(" "));
  return normalized.split(/\s+/).every(word=>text.includes(word));
 }
