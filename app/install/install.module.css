@@ -1,33 +1,86 @@
-.shell {width:100%;max-width:550px;min-height:100dvh;margin:0 auto;padding:clamp(26px,6vw,55px) 16px max(25px,env(safe-area-inset-bottom));color:#f5f5f3}
-.hero {display:flex;flex-direction:column;align-items:center;text-align:center;gap:13px;padding:27px 20px 23px;border:1px solid #61363b;border-top:3px solid #ed3945;border-radius:17px;background:radial-gradient(ellipse at 50% 0,#421d24 0%,transparent 65%),#151719;box-shadow:0 10px 36px #0005}
-.appIcon {height:104px;width:104px;border-radius:23px;display:block;box-shadow:0 7px 20px #0006}
-.hero h1 {margin:2px 0 0;font-size:clamp(29px,7vw,38px);line-height:1.08;letter-spacing:-.8px}
-.hero p {margin:0;font-size:15px;color:#c3c7cc;line-height:1.45}
-.openButton,.installButton {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:49px;border-radius:8px;font-size:16px;font-weight:800;cursor:pointer;text-decoration:none;padding:11px 14px}
-.openButton {color:#fafafa;background:linear-gradient(145deg,#af2531,#8b1924);border:1px solid #ed5461;margin-top:7px}
-.installButton {color:#fafafa;background:linear-gradient(145deg,#af2531,#8b1924);border:1px solid #ed5461;margin-top:7px}
+.shell {
+  width:100%;max-width:550px;min-height:100dvh;margin:0 auto;
+  padding:14px 15px max(14px,env(safe-area-inset-bottom));color:#f5f5f3;
+}
+.hero {
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
+  padding:13px 13px 11px;border:1px solid #714044;border-top:3px solid #ed3945;
+  border-radius:16px;background:radial-gradient(ellipse at 50% 0,#321c21 0%,transparent 78%),#151719;
+  box-shadow:0 10px 36px #0004;
+}
+.brand {display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-width:0}
+.appIcon {height:62px;width:62px;flex:none;border-radius:14px;display:block;box-shadow:0 5px 13px #0006}
+.hero h1 {margin:0;font-size:clamp(26px,7.4vw,35px);line-height:1.08;letter-spacing:-.7px;font-weight:800}
+.hero p {margin:0;color:#c3c7cc;line-height:1.45}
+.venue {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;min-width:0;padding:8px 9px;min-height:70px;
+  border:1px solid #51494b;border-radius:10px;background:#19191c;text-align:center;
+}
+.venueLogo {width:clamp(88px,28vw,119px);flex:none;padding:3px 4px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.venueLogo img {display:block;width:100%;height:auto}
+.hero .venueText {font-size:12px;line-height:1.28;text-align:center;color:#cdced1;flex:1;min-width:0;margin:0}
+.venueText strong {display:block;font-size:15.2px;line-height:1.2;color:#fff;margin-top:3px;font-weight:800}
+.venueText strong span {display:block;font-size:12.6px;line-height:1.22;font-weight:700;margin-top:3px}
+.openButton,.installButton {
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;
+  border-radius:9px;font-size:17px;font-weight:800;cursor:pointer;text-decoration:none;padding:10px 12px;
+  color:#fafafa;background:linear-gradient(145deg,#b72836,#8b1924);border:1px solid #ed5461;
+}
+.openButton svg,.installButton svg {flex:none}
 .installButton:disabled {opacity:.65;cursor:wait}
-.installButton+.openButton,.hero:has(.installButton) .openButton {background:#272a2e;border-color:#51545a;margin-top:0}
+.hero:has(.installButton) .openButton {background:#272a2e;border-color:#51545a}
 .openButton:hover,.installButton:hover {filter:brightness(1.12)}
 .hero .notice {font-size:13px;color:#a4e4b5}
-.guides {display:grid;gap:12px;margin:14px 0}
-.guide {background:linear-gradient(135deg,#1c1e21,#141618);border:1px solid #3d4146;border-radius:12px;padding:17px 18px}
-.guide h3 {display:flex;align-items:center;gap:9px;font-size:17px;margin:0 0 13px;color:#f9f9f7}
-.guide h3>svg {color:#f5868e;flex:none}
-.guide ol {list-style:none;counter-reset:steps;margin:0;padding:0;display:grid;gap:12px}
-.guide li {counter-increment:steps;position:relative;padding-left:30px;font-size:14px;line-height:1.5;color:#d4d7db}
-.guide li:before {content:counter(steps);position:absolute;left:0;top:0;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#372127;color:#ff9da5;border:1px solid #77414a;font-size:12px;font-weight:750}
-.guide li svg {display:inline-block;vertical-align:-3px;color:#f4f4f3}
+
+.guides {display:grid;gap:10px;margin:15px 0 0}
+.installHeading {text-align:center;font-size:clamp(18px,5.35vw,24px);line-height:1.2;font-weight:900;letter-spacing:.05px;color:#ff8a93;margin:0 0 1px;text-wrap:balance}
+.deviceTabs {
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;
+  background:#151719;border:1px solid #3d4146;border-radius:10px;
+}
+.deviceTab {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;
+  color:#bac0c7;background:transparent;border:1px solid transparent;border-radius:7px;
+  padding:5px 4px;font:inherit;font-size:14.8px;font-weight:700;cursor:pointer;
+}
+.deviceTab svg {flex:none;color:#a6aab1}
+.deviceTab[aria-pressed="true"] {color:#fff;background:#3c2228;border-color:#a74752}
+.deviceTab[aria-pressed="true"] svg {color:#ff9aa4}
+.deviceTab:focus-visible,.openButton:focus-visible,.installButton:focus-visible {outline:2px solid #ff98a2;outline-offset:2px}
+.guide {background:linear-gradient(135deg,#1c1e21,#141618);border:1px solid #3d4146;border-radius:13px;padding:4px 13px}
+.guide ol {list-style:none;counter-reset:steps;margin:0;padding:0;display:grid}
+.guide li {
+  counter-increment:steps;position:relative;display:flex;align-items:flex-start;
+  gap:10px;padding:11px 0;color:#d4d7db;font-size:14.8px;line-height:1.4;
+}
+.guide li+li::after {content:"";position:absolute;top:0;left:32px;right:0;border-top:1px solid #ffffff15}
+.guide li::before {
+  content:counter(steps);display:grid;place-items:center;flex:none;width:22px;height:22px;
+  border-radius:50%;background:#372127;color:#ff9da5;border:1px solid #77414a;font-size:12px;font-weight:750;
+}
+.guide li>span {min-width:0;flex:1}
+.guide li svg {display:inline-block;vertical-align:-4px;color:#ff949f;flex:none}
 .guide strong {color:#f5f5f4}
-.footer {margin:14px 4px 0;text-align:center;color:#b4b8bd;font-size:12px;line-height:1.5}
-@media(max-width:350px){.shell{padding:20px 10px}.hero{padding:20px 13px}.guide{padding:14px 13px}.hero h1{font-size:30px}}
+.stepNote {display:block;color:#d4d7db;font-size:13.2px;line-height:1.37;margin-top:2px}
+.footer {margin:14px 4px 0;text-align:center;color:#b4b8bd;font-size:12.5px;line-height:1.42}
 
-.venue {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;margin:2px 0;padding:13px 12px;border:1px solid #4e4648;border-radius:10px;background:#19191c;text-align:center}
-.hero .venueText {font-size:13px;line-height:1.4;text-align:center;color:#cdced1;width:100%;margin:0}
-.venueText strong {display:block;font-size:16px;line-height:1.3;color:#fff;margin-top:3px}
-.venueText strong span {display:block;font-size:14px;font-weight:700;margin-top:2px}
-.venueLogo {width:clamp(145px,43vw,180px);flex:none;padding:5px 7px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center}
-.venueLogo img {display:block;width:100%;height:auto}
-@media(max-width:350px){.venue{padding:8px;gap:9px}.hero .venueText{font-size:12px}.venueText strong{font-size:14px}}
-
-.installHeading {text-align:center;font-size:clamp(21px,5.7vw,29px);line-height:1.16;font-weight:900;letter-spacing:.15px;color:#ff8a93;margin:10px 0 3px;padding:0 4px;text-wrap:balance}
+@media(max-width:350px){
+  .shell {padding:12px 10px max(12px,env(safe-area-inset-bottom))}
+  .hero {padding:11px 10px;gap:10px}
+  .appIcon {width:54px;height:54px;border-radius:12px}
+  .brand {gap:10px}
+  .venue {gap:7px;padding:8px 6px}
+  .venueLogo {width:85px}
+  .venueText strong {font-size:14px}
+  .deviceTab {font-size:14px}
+}
+@media(min-width:550px){
+  .shell {padding-top:24px}
+  .hero {padding:20px;gap:15px}
+  .venueLogo {width:140px}
+  .venueText strong {font-size:16.5px}
+  .venueText strong span {font-size:14px}
+  .guide {padding:7px 17px}
+  .guide li {font-size:16px;padding:12px 0}
+}
