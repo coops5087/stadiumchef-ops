@@ -80,7 +80,7 @@ export async function disableBackupPush(endpoint:string) {
 export function backupNotification(record:BackupRequest){
   const title=record.status==="requested"?"Backup Product Requested":record.status==="pushing"?"Backup Product On the Way":"Backup Product Delivered";
   return {title,body:record.quantity+" "+record.unit.toLowerCase()+" · "+record.product+" → "+record.location,
-    tag:"backup-"+record.id+"-"+record.status,url:BACKUP_PATH+"?date="+record.date+"&stage="+record.status+"&request="+record.id};
+    tag:"backup-"+record.id+"-"+record.status,url:BACKUP_PATH+(record.eventId?"?event="+record.eventId:"?date="+record.date)+"&stage="+record.status+"&request="+record.id};
 }
 export async function notifyBackupRequest(record:BackupRequest){
   const vapidDetails=pushKeys();

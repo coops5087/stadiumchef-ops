@@ -7,11 +7,12 @@ function option(value: unknown, entries: readonly string[], message: string) {
   return value;
 }
 function identity(body: Record<string,unknown>) {
-  if(!validBackupId(body.id)||!validBackupDate(body.date)||body.date>backupDate()) throw new BackupError("Choose a valid request and date.");
-  return {id:body.id,date:body.date};
+  if(body.eventId!==undefined&&!validBackupId(body.eventId)) throw new BackupError("Choose a valid event.");
+  if(!validBackupId(body.id)||!validBackupDate(body.date)||(!body.eventId&&body.date>backupDate())) throw new BackupError("Choose a valid request and date.");
+  return {id:body.id,date:body.date,...(validBackupId(body.eventId)?{eventId:body.eventId}:{})};
 }
 export function parseBackupCreate(body: Record<string,unknown>): BackupCreate {
-  const {id,date}=identity(body);
+  const identityFields=identity(body);
   const product=option(body.product,BACKUP_PRODUCTS,"Choose a product.");
   const location=option(body.location,BACKUP_LOCATIONS,"Choose a concession stand.");
   const unit=option(body.unit,BACKUP_UNITS,"Choose a unit.");
@@ -19,15 +20,15 @@ export function parseBackupCreate(body: Record<string,unknown>): BackupCreate {
   if(typeof quantity!=="number"||!Number.isFinite(quantity)||quantity<=0||quantity>9999||Math.abs(quantity*100-Math.round(quantity*100))>0.000001) throw new BackupError("Enter a quantity between 0.01 and 9,999 (up to two decimals).");
   const requester=text(body.requester,80);
   if(!requester) throw new BackupError("Enter the name of the person requesting the product.");
-  return {id,date,product,location,unit,quantity,requester,note:text(body.note,250)};
+  return {...identityFields,product,location,unit,quantity,requester,note:text(body.note,250)};
 }
 export function parseBackupTransition(body: Record<string,unknown>): BackupTransition {
-  const {id,date}=identity(body);
+  const identityFields=identity(body);
   if(body.action!=="push"&&body.action!=="deliver") throw new BackupError("Choose a valid action.");
   const actor=text(body.actor,80);
   if(!actor) throw new BackupError("Enter your name to confirm.");
   const source=body.action==="push"&&body.source?option(body.source,BACKUP_SOURCES,"Choose a valid pick location."):undefined;
-  return {id,date,action:body.action,actor,source};
+  return {...identityFields,action:body.action,actor,source};
 }
 export function createBackupRecord(records: BackupRequest[], input: BackupCreate, now = new Date()) {
   const existing=records.find(record=>record.id===input.id);
@@ -35,8 +36,8 @@ export function createBackupRecord(records: BackupRequest[], input: BackupCreate
     if((Object.keys(input) as (keyof BackupCreate)[]).every(key=>existing[key]===input[key])) return records;
     throw new BackupError("This request already exists. Refresh and try a new request.",409);
   }
-  if(input.date!==backupDate(now)) throw new BackupError("The date has changed. Refresh today's tracker before creating a request.",409);
-  if(records.length>=BACKUP_DAILY_LIMIT) throw new BackupError("Today's request limit has been reached.",429);
+  if(!input.eventId&&input.date!==backupDate(now)) throw new BackupError("The date has changed. Refresh today's tracker before creating a request.",409);
+  if(records.length>=BACKUP_DAILY_LIMIT) throw new BackupError("The request limit for this event or date has been reached.",429);
   return [...records,{...input,status:"requested" as const,requestedAt:now.toISOString()}];
 }
 export function advanceBackupRecord(records: BackupRequest[], input: BackupTransition, now = new Date()) {

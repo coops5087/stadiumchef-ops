@@ -10,15 +10,19 @@ export const BACKUP_DAILY_LIMIT = 1200;
 
 export type BackupStatus = "requested" | "pushing" | "delivered";
 export type BackupRequest = {
-  id: string; date: string; product: string; location: string; quantity: number; unit: string;
+  id: string; date: string; eventId?: string; product: string; location: string; quantity: number; unit: string;
   requester: string; note: string; requestedAt: string;
   status: BackupStatus; pushedBy?: string; pushedAt?: string; source?: string;
   deliveredBy?: string; deliveredAt?: string;
 };
-export type BackupCreate = Pick<BackupRequest, "id"|"date"|"product"|"location"|"quantity"|"unit"|"requester"|"note">;
-export type BackupTransition = { id: string; date: string; action: "push"|"deliver"; actor: string; source?: string };
-export type BackupReceipt = Pick<BackupRequest,"id"|"date"|"product"|"location"|"quantity"|"unit"|"requestedAt">;
+export type BackupCreate = Pick<BackupRequest, "id"|"date"|"eventId"|"product"|"location"|"quantity"|"unit"|"requester"|"note">;
+export type BackupTransition = { id: string; date: string; eventId?: string; action: "push"|"deliver"; actor: string; source?: string };
+export type BackupReceipt = Pick<BackupRequest,"id"|"date"|"eventId"|"product"|"location"|"quantity"|"unit"|"requestedAt">;
 export type BackupResult = { record: BackupRequest; records: BackupRequest[] };
+export type BackupEvent = {id:string; name:string; date:string; openedAt:string; closedAt?:string};
+export type BackupEventLedger = {event:BackupEvent; records:BackupRequest[]};
+export type BackupPublicEvent = Pick<BackupEvent,"id"|"name"|"date">;
+export type BackupEventHistory = {id:string; name:string; date:string; closedAt?:string; total?:number; outstanding?:number; legacy?:boolean};
 export const BACKUP_LABELS: Record<BackupStatus, string> = {requested:"Requested",pushing:"Pushing to stand",delivered:"Delivered"};
 export const BACKUP_ORDER: BackupStatus[] = ["requested","pushing","delivered"];
 

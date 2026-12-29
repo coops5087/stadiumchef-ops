@@ -7,7 +7,7 @@ import {validBackupDate,validBackupId,type BackupRequest,type BackupCreate,type 
 // One private, conditionally written daily ledger. No other StadiumOps blobs are modified.
 const path = (date:string) => "concessions-backup-product-requests/"+date+".json";
 const access={access:"private" as const};
-function isRecord(record:unknown,date:string): record is BackupRequest {
+export function isBackupRecord(record:unknown,date:string): record is BackupRequest {
   if(!record||typeof record!=="object") return false;
   const r=record as BackupRequest;
   return validBackupId(r.id)&&r.date===date&&typeof r.product==="string"&&typeof r.location==="string"&&
@@ -24,7 +24,7 @@ async function read(date:string,forWrite=false) {
   if(!version&&!result) return {records:[] as BackupRequest[],etag:""};
   if(result&&result.statusCode!==200) throw new Error("Unable to read backup request ledger");
   const data=version?version.data:await new Response(result!.stream).json();
-  if(!Array.isArray(data.records)||!data.records.every((r:unknown)=>isRecord(r,date))||new Set(data.records.map((r:BackupRequest)=>r.id)).size!==data.records.length) throw new Error("Invalid backup request ledger");
+  if(!Array.isArray(data.records)||!data.records.every((r:unknown)=>isBackupRecord(r,date))||new Set(data.records.map((r:BackupRequest)=>r.id)).size!==data.records.length) throw new Error("Invalid backup request ledger");
   return {records:data.records as BackupRequest[],etag:version?.etag??result!.blob.etag};
 }
 export async function backupRequests(date:string) {return (await read(date)).records;}

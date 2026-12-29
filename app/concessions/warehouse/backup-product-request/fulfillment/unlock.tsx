@@ -21,12 +21,12 @@ export default function FulfillmentUnlock(){
     <div className={styles.lockPanel}>
       <span className={styles.lockIcon}><LockKeyhole size={34}/></span>
       <span className={styles.kicker}>CONCESSIONS / WAREHOUSE</span>
-      <h1>Backup Product Fulfillment</h1>
-      <p>Enter the fulfillment PIN to view and manage warehouse requests.</p>
+      <h1>Backup Product Tracker</h1>
+      <p>Enter the management PIN to view and manage warehouse requests.</p>
       <form className={styles.form} onSubmit={unlock}>
-        <label>Fulfillment PIN<input type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} pattern="[0-9]{4}" value={pin} placeholder="••••" required disabled={busy} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,4))} className={styles.pinInput}/></label>
+        <label>Management PIN<input type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} pattern="[0-9]{4}" value={pin} placeholder="••••" required disabled={busy} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,4))} className={styles.pinInput}/></label>
         {error&&<p className={styles.error} role="alert">{error}</p>}
-        <button className={styles.primary} type="submit" disabled={busy||pin.length!==4}><UnlockKeyhole size={18}/>{busy?"Unlocking…":"Unlock fulfillment"}</button>
+        <button className={styles.primary} type="submit" disabled={busy||pin.length!==4}><UnlockKeyhole size={18}/>{busy?"Unlocking…":"Unlock tracker"}</button>
       </form>
     </div>
   </main>;

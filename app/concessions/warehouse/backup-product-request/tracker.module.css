@@ -165,3 +165,41 @@
 .alertDisclosure summary:focus-visible {outline:2px solid #f25966;outline-offset:2px;border-radius:8px}
 .alertDisclosure summary::marker {content:""}
 @media(prefers-reduced-motion:reduce){.alertDisclosure summary svg:last-child {transition:none}}
+
+/* Event lifecycle and the compact, searchable management-only history library. */
+.eventManager{display:grid;gap:12px;border:1px solid #46484d;border-radius:10px;padding:14px;background:linear-gradient(135deg,#1c1e21,#141517);margin:0 0 10px}
+.eventHeading,.orderEvent{display:flex;align-items:center;gap:11px;min-width:0}
+.eventHeading>svg,.orderEvent>svg{color:#ff8a96;flex:none}
+.eventHeading>div,.orderEvent>div{flex:1;min-width:0}
+.eventHeading>div>small{color:#aeb3b9;font-size:11px;font-weight:750;display:block;margin-bottom:4px}
+.eventHeading h2{font-size:19px;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.eventHeading>div>span,.orderEvent small{display:block;color:#c3c7cc;font-size:12px;margin-top:4px}
+.eventOpenBadge,.eventClosedBadge{display:inline-flex;align-items:center;border-radius:5px;padding:6px 8px;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid #3c8057;background:#1b3b29;color:#a4e4b5}
+.eventClosedBadge{border-color:#575a60;background:#26282b;color:#c7c9cd}
+.eventAction{width:100%;min-height:44px}
+.eventForm{padding-top:11px;border-top:1px solid #414348}
+.eventButtons{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.closeWarning{display:flex;gap:10px;background:#35251e;border:1px solid #975e3d;border-radius:8px;padding:12px;color:#ffceae}
+.closeWarning>svg{flex:none;margin-top:2px}
+.closeWarning>div{flex:1;min-width:0}
+.closeWarning p{font-size:13px;color:#e5c6b6;line-height:1.4;margin:6px 0 12px}
+.historySearch{display:flex;align-items:center;gap:8px;border:1px solid #4a4e54;border-radius:7px;padding:0 10px;background:#101214;color:#aeb4bc}
+.historySearch input{border:0;background:transparent;padding:10px 0;min-height:44px}
+.historySearch input:focus{box-shadow:none}
+.historySearch:focus-within{outline:2px solid #f25966}
+.historyList{display:grid;gap:7px;margin:10px 0;max-height:380px;overflow:auto;overscroll-behavior:contain}
+.historyItem{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:11px;background:#20252a;border:1px solid #414a52;color:#f4f4f5;border-radius:7px;font:inherit;text-align:left;cursor:pointer}
+.historyItem>svg{flex:none;color:#a8c5d8}
+.historyItem>span{flex:1;min-width:0;display:grid;gap:5px}
+.historyItem strong{font-size:15px;overflow-wrap:anywhere}
+.historyItem small{font-size:12px;color:#bec5ca}
+.historyItem .outstandingLabel{color:#ffba97}
+.historyControls>.secondary{margin-top:10px;width:100%}
+.orderEvent{margin:0 0 12px;padding:12px 14px;border:1px solid #49554e;background:#171f1b;border-radius:8px}
+.orderEvent strong{font-size:16px;overflow-wrap:anywhere}
+.eventClosedPanel{display:grid;justify-items:center;gap:9px;text-align:center;padding:28px 18px;border:1px solid #42464a;border-radius:10px;background:#1a1c1e;margin-bottom:14px}
+.eventClosedPanel>svg{color:#f58b95}
+.eventClosedPanel h2,.eventClosedPanel p{margin:0}
+.eventClosedPanel h2{font-size:21px}
+.eventClosedPanel p{color:#c5c9ce;font-size:14px;line-height:1.45}
+.eventClosedPanel button{margin-top:7px}

@@ -7,6 +7,7 @@ const mockBlob={
  async head(name){const entry=memory.get(name);if(!entry)throw new BlobNotFoundError();return {etag:entry.etag};},
  // Simulate a download ETag that differs from the conditional-write version.
  async get(name){const entry=memory.get(name);return entry?{statusCode:200,stream:new Response(entry.bytes).body,blob:{etag:'"download-'+entry.etag+'"'}}:null;},
+ async list({prefix="",cursor,limit=1000}={}){const names=[...memory.keys()].filter(x=>x.startsWith(prefix)).sort();const start=cursor?Number(cursor):0;const selected=names.slice(start,start+limit);return {blobs:selected.map(pathname=>({pathname})),hasMore:start+limit<names.length,cursor:start+limit<names.length?String(start+limit):undefined};},
  async put(name,data,options){assert.equal(options.access,"private");const current=memory.get(name);if(options.ifMatch&&current?.etag!==options.ifMatch)throw new BlobPreconditionFailedError();if(current&&!options.allowOverwrite)throw Error("Already exists");memory.set(name,{bytes:Buffer.from(data),etag:String(++sequence)});return {};}
 };
 const cache=new Map();
@@ -26,6 +27,7 @@ function load(file){
 }
 (async()=>{
  const types=load("app/backup-product-types.ts"),model=load("app/backup-product-model.ts"),store=load("app/backup-product-store.ts"),api=load("app/api/backup-product-requests/route.ts"),push=load("app/backup-product-push.ts"),pushApi=load("app/api/backup-product-requests/push/[action]/route.ts");
+ const events=load("app/api/backup-product-requests/events/route.ts"),publicEvent=load("app/api/backup-product-requests/event-status/route.ts"),eventStore=load("app/backup-event-store.ts");
  const auth=load("app/backup-fulfillment-auth.ts"),authApi=load("app/api/backup-product-requests/auth/route.ts");
  const testPin="4826",salt=crypto.randomBytes(16);
  process.env.BACKUP_FULFILLMENT_AUTH=JSON.stringify({salt:salt.toString("base64url"),hash:crypto.scryptSync(testPin,salt,64).toString("base64url"),signingKey:crypto.randomBytes(32).toString("base64url")});
@@ -49,7 +51,25 @@ function load(file){
  for(let i=0;i<8;i++)assert.equal((await login("0000","blocked-test")).status,401);
  assert.equal((await login(testPin,"blocked-test")).status,429);
  assert.equal((await api.GET(get(date,cookie))).status,200);
- const data=(changes={})=>({action:"request",id:crypto.randomUUID(),date,product:"Chicken Tenders",location:"115 West Nest",quantity:2,unit:"Cases",requester:"Stand Chef",note:"Test only",...changes});
+ const eventId=crypto.randomUUID(),eventEndpoint=endpoint+"/events";
+ const eventManager=body=>req(body,eventEndpoint,"https://stadiumops.test",cookie);
+ const eventGet=(value="")=>new next.NextRequest(eventEndpoint,{headers:value?{cookie:value}:{}});
+ const activeGet=(value=cookie)=>new next.NextRequest(endpoint,{headers:value?{cookie:value}:{}});
+ const eventRead=(id=eventId)=>new next.NextRequest(endpoint+"?event="+id,{headers:{cookie}});
+ const data=(changes={})=>({action:"request",id:crypto.randomUUID(),date,eventId,product:"Chicken Tenders",location:"115 West Nest",quantity:2,unit:"Cases",requester:"Stand Chef",note:"Test only",...changes});
+ assert.equal((await events.GET(eventGet())).status,401);
+ assert.equal((await events.POST(req({action:"open",id:eventId,date,name:"Unauthorized"},eventEndpoint))).status,401);
+ assert.deepEqual(await(await publicEvent.GET()).json(),{event:null});
+ assert.equal((await api.POST(req(data()))).status,409);
+ const legacyInput=model.parseBackupCreate(data({eventId:undefined,product:"Burgers"}));
+ await store.requestBackup(legacyInput); // a date-based record that predates the new event workflow
+ assert.equal((await store.backupRequests(date)).length,1);
+ assert.equal((await events.POST(eventManager({action:"open",id:eventId,date,name:"Falcons Demo"}))).status,200);
+ assert.equal((await events.POST(eventManager({action:"open",id:eventId,date,name:"Falcons Demo"}))).status,200);
+ assert.equal((await events.POST(eventManager({action:"open",id:crypto.randomUUID(),date,name:"Concurrent event"}))).status,409);
+ const publicStatus=await(await publicEvent.GET()).json();
+ assert.deepEqual(publicStatus,{event:{id:eventId,date,name:"Falcons Demo"}});
+ assert.equal((await(await api.GET(activeGet())).json()).records.length,0);
  assert.equal(types.BACKUP_PRODUCTS.length,7);assert.equal(types.BACKUP_LOCATIONS.length,6);
  assert.ok(types.BACKUP_PRODUCTS.includes("Chicken Wings"));
  assert.equal(model.parseBackupCreate(data({product:"Chicken Wings"})).product,"Chicken Wings");
@@ -74,41 +94,74 @@ function load(file){
  const [first,second]=await Promise.all([api.POST(req(a)),api.POST(req(b))]);
  assert.equal(first.status,201);assert.equal(second.status,201);
  const firstBody=await first.json();assert.deepEqual(Object.keys(firstBody),["receipt"]);
- assert.deepEqual(Object.keys(firstBody.receipt).sort(),["date","id","location","product","quantity","requestedAt","unit"].sort());
+ assert.deepEqual(Object.keys(firstBody.receipt).sort(),["date","eventId","id","location","product","quantity","requestedAt","unit"].sort());
  assert.equal(firstBody.receipt.id,a.id);
  assert.equal((await api.GET(get(date))).status,401);
- assert.equal((await(await api.GET(get(date,cookie))).json()).records.length,2);
- assert.equal((await store.backupRequests(date)).length,2);
+ assert.equal((await(await api.GET(activeGet())).json()).records.length,2);
+ assert.equal((await eventStore.readBackupEvent(eventId)).records.length,2);
  assert.equal((await api.POST(req(a))).status,201);
- assert.equal((await store.backupRequests(date)).length,2);
+ assert.equal((await eventStore.readBackupEvent(eventId)).records.length,2);
  assert.equal(afterJobs.length,2);
- const stage=(action,actor,source)=>({action,id:a.id,date,actor,source});
+ const stage=(action,actor,source)=>({action,id:a.id,date,eventId,actor,source});
  assert.equal((await api.POST(req(stage("push","Public user","Freezer")))).status,401);
  assert.equal((await api.POST(req(stage("deliver","Public user")))).status,401);
  assert.equal((await api.POST(manager(stage("deliver","Receiver")))).status,409);
  const pushes=await Promise.all([api.POST(manager(stage("push","Warehouse Chef","Freezer"))),api.POST(manager(stage("push","Other Picker","Cooler")))]);
  assert.deepEqual(pushes.map(r=>r.status).sort(),[200,409]);
- const pushing=(await store.backupRequests(date)).find(r=>r.id===a.id);
+ const pushing=(await eventStore.readBackupEvent(eventId)).records.find(r=>r.id===a.id);
  assert.equal(pushing.status,"pushing");assert.ok(pushing.pushedBy);
  assert.equal((await api.POST(manager(stage("push",pushing.pushedBy,pushing.source)))).status,200);
  assert.equal(afterJobs.length,3);
  assert.equal((await api.POST(manager(stage("deliver","Receiver")))).status,200);
  assert.equal((await api.POST(manager(stage("deliver","Receiver")))).status,200);
  assert.equal(afterJobs.length,4);
- const done=(await store.backupRequests(date)).find(r=>r.id===a.id);
+ const done=(await eventStore.readBackupEvent(eventId)).records.find(r=>r.id===a.id);
  assert.equal(done.status,"delivered");assert.equal(done.deliveredBy,"Receiver");assert.ok(done.deliveredAt);
  const publicRetry=await(await api.POST(req(a))).json();
  assert.deepEqual(Object.keys(publicRetry),["receipt"]);assert.equal(publicRetry.receipt.status,undefined);assert.equal(publicRetry.receipt.pushedBy,undefined);
+ // A close warning is enforced server-side; a deliberate close preserves the outstanding request.
+ assert.equal((await events.POST(eventManager({action:"close",id:eventId,confirmOutstanding:false}))).status,409);
+ assert.equal((await events.POST(eventManager({action:"close",id:eventId,confirmOutstanding:true}))).status,200);
+ assert.deepEqual(await(await publicEvent.GET()).json(),{event:null});
+ assert.equal((await api.POST(req(data()))).status,409);
+ assert.equal((await api.POST(manager({...stage("push","Picker"),id:b.id}))).status,409);
+ assert.equal((await api.POST(req(a))).status,201); // accepted receipt can be retried, even after closure
+ const closed=await(await api.GET(eventRead())).json();assert.ok(closed.event.closedAt);
+ assert.equal(closed.records.find(r=>r.id===b.id).status,"requested");
+ const secondEvent=crypto.randomUUID();
+ assert.equal((await events.POST(eventManager({action:"open",id:secondEvent,date,name:"Second Demo"}))).status,200);
+ assert.equal((await(await api.GET(activeGet())).json()).records.length,0);
+ assert.equal((await api.POST(req(data()))).status,409); // a stale form cannot attach to the next event
+ assert.equal((await api.POST(req(a))).status,201); // archive duplicate still returns its receipt
+ assert.equal((await events.POST(eventManager({action:"close",id:secondEvent,confirmOutstanding:false}))).status,200);
+ const archive=await(await events.GET(eventGet(cookie))).json();
+ assert.equal(archive.history.filter(e=>!e.legacy&&e.date===date).length,2);
+ assert.ok(archive.history.some(e=>e.id===eventId&&e.name==="Falcons Demo"&&e.outstanding===1&&e.total===2));
+ assert.ok(archive.history.some(e=>e.legacy&&e.date===date));
+ assert.equal((await(await api.GET(get(date,cookie))).json()).records.length,1);
+ assert.equal((await(await api.GET(eventRead())).json()).records.length,2);
+ // A racing staff submission either lands before closure and is archived, or is rejected.
+ const raceEvent=crypto.randomUUID();
+ assert.equal((await events.POST(eventManager({action:"open",id:raceEvent,date,name:"Race Demo"}))).status,200);
+ const raceRequest=data({id:crypto.randomUUID(),eventId:raceEvent});
+ const [raceSubmit,raceClose]=await Promise.all([api.POST(req(raceRequest)),events.POST(eventManager({action:"close",id:raceEvent,confirmOutstanding:true}))]);
+ assert.equal(raceClose.status,200);
+ assert.ok([201,409].includes(raceSubmit.status));
+ const raceLedger=await eventStore.readBackupEvent(raceEvent);
+ assert.ok(raceLedger.event.closedAt);
+ assert.equal(raceLedger.records.some(r=>r.id===raceRequest.id),raceSubmit.status===201);
+ // Race notifications are not part of the four primary lifecycle assertions below.
+ if(raceSubmit.status===201){assert.equal(afterJobs.length,5);afterJobs.pop();}
  const logout=await authApi.POST(req({action:"logout"},endpoint+"/auth","https://stadiumops.test",cookie));
  assert.equal(logout.status,200);assert.match(logout.headers.get("set-cookie"),/Max-Age=0/i);
  for(const job of afterJobs.splice(0))await job();
  assert.equal(notifications.length,4);
  assert.ok(notifications.some(n=>n.title==="Backup Product Requested"&&n.body.includes("115 West Nest")&&!n.body.includes("Stand Chef")));
  assert.ok(notifications.some(n=>n.title==="Backup Product On the Way"));
- assert.ok(notifications.some(n=>n.title==="Backup Product Delivered"&&n.url.includes("stage=delivered")&&n.url.includes(a.id)));
+ assert.ok(notifications.some(n=>n.title==="Backup Product Delivered"&&n.url.includes("stage=delivered")&&n.url.includes(a.id)&&n.url.includes(eventId)));
  assert.equal((await subscribe({endpoint:subscription.endpoint},"unsubscribe")).status,200);
  await push.notifyBackupRequest(done);assert.equal(notifications.length,4);
  assert.ok([...memory.keys()].every(key=>key.startsWith("concessions-backup-product-requests/")));
- console.log("PASS: differing download/write versions, public receipt isolation, server-protected reads and transitions, signed PIN session, durable throttling, logout, concurrency, idempotent retries, audit history, subscription and notification fanout.");
+ console.log("PASS: differing download/write versions, public receipt isolation, server-protected reads and transitions, signed PIN session, durable throttling, logout, concurrency, idempotent retries, event gating, multiple same-day events, immutable closed history, legacy records, subscription and notification fanout.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

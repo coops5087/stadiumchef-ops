@@ -1,7 +1,8 @@
 import {NextRequest,NextResponse,after} from "next/server";
-import {backupDate,validBackupDate} from "../../backup-product-types";
+import {backupDate,validBackupDate,validBackupId} from "../../backup-product-types";
 import {BackupError,parseBackupCreate,parseBackupTransition} from "../../backup-product-model";
-import {backupRequests,requestBackup,transitionBackup} from "../../backup-product-store";
+import {backupRequests,transitionBackup} from "../../backup-product-store";
+import {activeBackupEvent,readBackupEvent,requestForEvent,transitionForEvent} from "../../backup-event-store";
 import {notifyBackupRequest} from "../../backup-product-push";
 import {BACKUP_AUTH_COOKIE,validBackupSession} from "../../backup-fulfillment-auth";
 import {sameOrigin} from "../../one-sheet-auth";
@@ -23,11 +24,17 @@ function allowWrite(request:NextRequest) {
   return true;
 }
 export async function GET(request:NextRequest) {
-  if(!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Fulfillment first.",401);
-  const today=backupDate(),date=request.nextUrl.searchParams.get("date")||today;
-  if(!validBackupDate(date)||date>today) return error("Choose today's date or an earlier date.");
-  try {return reply({date,today,records:await backupRequests(date)});}
-  catch {return error("Unable to sync the tracker. Try refreshing.",503);}
+  if(!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Tracker first.",401);
+  const today=backupDate(),date=request.nextUrl.searchParams.get("date"),eventId=request.nextUrl.searchParams.get("event");
+  if(date!==null&&(!validBackupDate(date)||date>today))return error("Choose today's date or an earlier date.");
+  if(eventId!==null&&!validBackupId(eventId))return error("Choose a valid event.");
+  if(date&&eventId)return error("Choose one event or date.");
+  try {
+    const active=await activeBackupEvent();
+    if(eventId){const row=await readBackupEvent(eventId);return reply({date:row.event.date,today,records:row.records,event:row.event,activeEvent:active?.event??null,activeOutstanding:active?.records.filter(r=>r.status!=="delivered").length??0,legacy:false});}
+    if(date)return reply({date,today,records:await backupRequests(date),event:null,activeEvent:active?.event??null,activeOutstanding:active?.records.filter(r=>r.status!=="delivered").length??0,legacy:true});
+    return reply({date:active?.event.date??today,today,records:active?.records??[],event:active?.event??null,activeEvent:active?.event??null,activeOutstanding:active?.records.filter(r=>r.status!=="delivered").length??0,legacy:false});
+  }catch(err){if(err instanceof BackupError)return error(err.message,err.status);return error("Unable to sync the tracker. Try refreshing.",503);}
 }
 export async function POST(request:NextRequest) {
   if(!sameOrigin(request)) return error("Open Backup Product Request directly in StadiumOps.",403);
@@ -42,16 +49,16 @@ export async function POST(request:NextRequest) {
     if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)) return error("Invalid request.");
     body=parsed;
   } catch {return error("Invalid request.");}
-  if((body.action==="push"||body.action==="deliver")&&!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Fulfillment first.",401);
+  if((body.action==="push"||body.action==="deliver")&&!validBackupSession(request.cookies.get(BACKUP_AUTH_COOKIE)?.value))return error("Unlock Backup Product Tracker first.",401);
   try {
-    const result=body.action==="request"?await requestBackup(parseBackupCreate(body)):
-      body.action==="push"||body.action==="deliver"?await transitionBackup(parseBackupTransition(body)):null;
+    const result=body.action==="request"?await requestForEvent(parseBackupCreate(body)):
+      body.action==="push"||body.action==="deliver"?await (body.eventId?transitionForEvent(parseBackupTransition(body)):transitionBackup(parseBackupTransition(body))):null;
     if(!result)return error("Choose a valid action.");
     if(result.changed)after(()=>notifyBackupRequest(result.record));
     if(body.action==="request"){
       // Public ordering never returns the queue, audit history, or fulfillment status.
-      const {id,date,product,location,quantity,unit,requestedAt}=result.record;
-      return reply({receipt:{id,date,product,location,quantity,unit,requestedAt}},201);
+      const {id,date,eventId,product,location,quantity,unit,requestedAt}=result.record;
+      return reply({receipt:{id,date,eventId,product,location,quantity,unit,requestedAt}},201);
     }
     return reply({record:result.record,records:result.records});
   } catch(err) {
