@@ -31,9 +31,8 @@
 .empty{background:#16181b;border:1px dashed #41464c;color:#b9bec5;text-align:center;padding:26px 10px}
 .successPanel,.lockPanel{text-align:center;padding:24px 18px}.successPanel>svg{color:#9ae3b3}.successPanel h2,.lockPanel h2{margin:14px 0 10px}.successPanel p{color:#c7c9ce;margin:10px 0;line-height:1.4}.successPanel .primary{margin-top:20px}.lockPanel>svg{color:#f77e89}.lockPanel .form{margin:24px auto 0;max-width:350px;text-align:left}.pin{text-align:center;letter-spacing:14px;font-size:25px!important}
 .sync{display:flex;align-items:center;gap:7px;margin:0 0 12px}.sync>span{flex:1;font-size:12px;color:#babec4}.sync .secondary{min-height:42px;font-size:12px;padding:8px}
-.workflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:13px}
+.workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}
 .stage,.card{--color:#ffad8e;--border:#865039;--tint:#33221c}
-.stage[data-status="progress"],.card[data-status="progress"]{--color:#a0d7ff;--border:#396f95;--tint:#172c3b}
 .stage[data-status="fixed"],.card[data-status="fixed"]{--color:#a6e4b5;--border:#3d7752;--tint:#162d21}
 .stage{display:flex;flex-direction:column;gap:8px;min-height:95px;padding:12px 10px;border:1px solid var(--border);background:var(--tint);color:var(--color);border-radius:10px;text-align:left;cursor:pointer}
 .stage[aria-pressed="true"]{border-color:var(--color);box-shadow:inset 0 0 0 1px var(--color)}
@@ -53,3 +52,4 @@
 .history{display:grid;gap:8px;padding:6px 0 12px}.history>div{display:grid;gap:4px;border-left:2px solid var(--color);padding:5px 9px;font-size:13px}.history span{font-size:12px;color:#b6bac2}.history p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .actions{margin-top:12px}.actions>*:only-child{grid-column:1/-1}.progressButton{background:linear-gradient(#265f83,#19425e);border-color:#639ac0;color:#f1f9ff}.fixedButton{background:linear-gradient(#286b44,#1b4930);border-color:#65aa7a;color:#edfff1}.updateForm{display:grid;gap:10px;background:#101214;border:1px solid var(--border);padding:12px;border-radius:9px;margin-top:10px}
 @media(max-width:390px){.shell{padding-left:11px;padding-right:11px}.directoryCard{gap:9px}.directoryCard h2{font-size:17px}.stage{padding:10px 7px}.stage span{font-size:13px}.stage strong{font-size:25px}.card{padding:12px}.sync .secondary{padding:8px 6px}.metrics strong{font-size:18px}.dates{grid-template-columns:1fr}}
+

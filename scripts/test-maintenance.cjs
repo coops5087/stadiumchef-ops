@@ -40,13 +40,14 @@ function load(file){
  for(let i=0;i<8;i++)assert.equal((await login("0000","blocked")).status,401);
  assert.equal((await login(pin,"blocked")).status,429);
  assert.equal((await api.GET(get("",cookie))).status,200);
- const input=(extra={})=>({id:crypto.randomUUID(),area:"Concessions",location:"115 West Nest",equipment:"Fryer",description:"Broken thermostat",...extra});
+ const input=(extra={})=>({id:crypto.randomUUID(),location:"115 West Nest",equipment:"Fryer",description:"Broken thermostat",...extra});
  const bytes=Uint8Array.from([255,216,1,2,255,217]);
  const create=(row,withPhoto=false,from=origin,bad=false)=>{
   const form=new FormData();Object.entries(row).forEach(([k,v])=>form.set(k,v));
   if(withPhoto)form.set("photo",new Blob([bad?Uint8Array.of(1,2,3,4):bytes],{type:"image/jpeg"}),"photo.jpg");
   return api.POST(new next.NextRequest(url,{method:"POST",headers:{origin:from},body:form}));
  };
+ assert.equal((await create(input({location:""}))).status,400);
  assert.equal((await create(input({area:"Unknown"}))).status,400);
  assert.equal((await create(input(),true,origin,true)).status,400);
  assert.equal((await create(input(),false,"https://elsewhere.test")).status,403);
@@ -63,13 +64,26 @@ function load(file){
  assert.equal((await photoApi.GET(get("/photo?id="+b.id,cookie))).status,404);
  const patch=(id,status,c=cookie)=>api.PATCH(json("PATCH",{id,status,by:"Manager",note:"Checked"},"",c));
  assert.equal((await patch(a.id,"fixed","")).status,401);
- assert.equal((await patch(a.id,"progress")).status,200);
+ assert.equal((await patch(a.id,"progress")).status,400);
  assert.equal((await patch(a.id,"fixed")).status,200);
  assert.equal((await patch(a.id,"fixed")).status,200);
- assert.equal((await patch(a.id,"progress")).status,409);
+ assert.equal((await patch(a.id,"progress")).status,400);
  assert.equal((await patch(b.id,"fixed")).status,200);
- rows=await list();const fixed=rows.find(x=>x.id===a.id);assert.equal(fixed.status,"fixed");assert.equal(fixed.updates.length,3);assert.equal(fixed.updates.at(-1).by,"Manager");assert.equal(types.summarize(rows).percent,100);
+ rows=await list();const fixed=rows.find(x=>x.id===a.id);assert.equal(fixed.status,"fixed");assert.equal(fixed.updates.length,2);assert.equal(fixed.updates.at(-1).by,"Manager");assert.equal(types.summarize(rows).percent,100);
+ // A cached old form and a previously in-progress record must remain usable.
+ const legacy=input({area:"Suites",location:"S2 Kitchen",equipment:"Oven"});
+ assert.equal((await create(legacy)).status,201);
+ const ledger=memory.get("maintenance-requests/work-orders.json"),stored=JSON.parse(ledger.bytes.toString());
+ const old=stored.records.find(x=>x.id===legacy.id);
+ old.status="progress";old.updates.push({status:"progress",at:new Date().toISOString(),by:"Earlier manager",note:"Work started earlier"});
+ memory.set("maintenance-requests/work-orders.json",{bytes:Buffer.from(JSON.stringify(stored)),etag:String(++sequence)});
+ rows=await list();const legacyView=rows.find(x=>x.id===legacy.id);
+ assert.equal(legacyView.status,"open");assert.equal(legacyView.location,"Suites · S2 Kitchen");assert.equal(legacyView.updates.at(-1).note,"Work started earlier");assert.equal(types.summarize(rows).open,1);
+ assert.equal((await patch(legacy.id,"fixed")).status,200);
+ rows=await list();assert.equal(rows.find(x=>x.id===legacy.id).updates.length,3);assert.equal(types.summarize(rows).fixed,3);
+ assert.match(types.csv(rows),/Work started/);assert.doesNotMatch(types.csv(rows),/Specific location|In progress/i);
  assert.match(types.csv(rows),/Fixed/);assert.ok(types.csv([{...fixed,description:"=HYPERLINK(1)"}]).includes("'=HYPERLINK"));
  assert.equal((await authApi.POST(json("POST",{action:"logout"},"/auth",cookie))).status,200);
  console.log("Maintenance tests passed: protected APIs/photos, PIN throttle, duplicate/concurrent reports, status transitions, timestamps, analysis and CSV.");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

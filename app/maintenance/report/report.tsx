@@ -1,7 +1,7 @@
 "use client";
 import {useState,useRef,useEffect,type FormEvent} from "react";
 import {Camera,CheckCircle2,Send,Trash2,Plus} from "lucide-react";
-import {AREAS,EQUIPMENT,MAINTENANCE_API,MAX_PHOTO_BYTES,orderRef,stamp} from "../../maintenance-types";
+import {EQUIPMENT,MAINTENANCE_API,MAX_PHOTO_BYTES,orderRef,stamp} from "../../maintenance-types";
 import s from "../maintenance.module.css";
 async function photoJpeg(file:File){
  if(!file.type.startsWith("image/")&&!/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name))throw Error("Choose a photo.");
@@ -23,7 +23,7 @@ async function photoJpeg(file:File){
  }finally{URL.revokeObjectURL(url);}
 }
 export default function Report(){
- const [area,setArea]=useState(""),[location,setLocation]=useState(""),[equipment,setEquipment]=useState(""),[description,setDescription]=useState("");
+ const [location,setLocation]=useState(""),[equipment,setEquipment]=useState(""),[description,setDescription]=useState("");
  const [photo,setPhoto]=useState<File|null>(null),[preview,setPreview]=useState(""),[preparing,setPreparing]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[receipt,setReceipt]=useState<{id:string;createdAt:string}|null>(null);
  const id=useRef(""),picker=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(!photo){setPreview("");return;}const u=URL.createObjectURL(photo);setPreview(u);return()=>URL.revokeObjectURL(u);},[photo]);
@@ -31,12 +31,12 @@ export default function Report(){
   if(!file)return;setPreparing(true);setError("");
   try{setPhoto(await photoJpeg(file));id.current="";}catch(e){setError(e instanceof Error?e.message:"Unable to prepare photo.");}finally{setPreparing(false);if(picker.current)picker.current.value="";if(camera.current)camera.current.value="";}
  }
- function reset(){setArea("");setLocation("");setEquipment("");setDescription("");setPhoto(null);setReceipt(null);setError("");id.current="";}
+ function reset(){setLocation("");setEquipment("");setDescription("");setPhoto(null);setReceipt(null);setError("");id.current="";}
  async function submit(e:FormEvent){
   e.preventDefault();if(busy||preparing)return;setBusy(true);setError("");
   try{
    if(!id.current)id.current=crypto.randomUUID();
-   const form=new FormData();for(const [key,value] of Object.entries({id:id.current,area,location,equipment,description}))form.set(key,value);if(photo)form.set("photo",photo);
+   const form=new FormData();for(const [key,value] of Object.entries({id:id.current,location,equipment,description}))form.set(key,value);if(photo)form.set("photo",photo);
    const response=await fetch(MAINTENANCE_API,{method:"POST",body:form});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.receipt)throw Error(data.error||"Unable to submit. Please try again.");
@@ -46,8 +46,7 @@ export default function Report(){
  if(receipt)return <section className={s.successPanel}><CheckCircle2 size={54}/><h2>Request submitted</h2><p><strong>{orderRef(receipt.id)}</strong></p><p>{stamp(receipt.createdAt)}</p><p>Management can now view and track this work order.</p><button className={s.primary} onClick={reset}><Plus size={20}/> Submit another request</button></section>;
  return <form onSubmit={submit} className={s.panel}>
   <fieldset className={s.form} disabled={busy}>
-   <label>Area<select required value={area} onChange={e=>{setArea(e.target.value);id.current="";}}><option value="">Select area</option>{AREAS.map(a=><option key={a}>{a}</option>)}</select></label>
-   <label>Specific location <span className={s.optional}>{area==="Other"?"(required)":"(if applicable)"}</span><input required={area==="Other"} maxLength={150} placeholder="e.g. 115 West Nest, S2 Kitchen" value={location} onChange={e=>{setLocation(e.target.value);id.current="";}}/></label>
+   <label>Location<input required maxLength={150} placeholder="e.g. 115 West Nest, S2 Kitchen" value={location} onChange={e=>{setLocation(e.target.value);id.current="";}}/></label>
    <label>Piece of equipment<input required list="maintenance-equipment" maxLength={150} placeholder="e.g. Combi oven #2" value={equipment} onChange={e=>{setEquipment(e.target.value);id.current="";}}/><datalist id="maintenance-equipment">{EQUIPMENT.map(x=><option key={x} value={x}/>)}</datalist></label>
    <label>Description of issue<textarea required maxLength={2000} placeholder="What's wrong with the equipment?" rows={4} value={description} onChange={e=>{setDescription(e.target.value);id.current="";}}/></label>
    <div className={s.photoInput}><strong>Equipment photo <span className={s.optional}>(optional)</span></strong>
@@ -62,3 +61,4 @@ export default function Report(){
   </fieldset>
  </form>;
 }
+

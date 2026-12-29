@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {MAINTENANCE_AUTH_COOKIE,validMaintenanceSession} from "../../maintenance-auth";
 import {sameOrigin} from "../../one-sheet-auth";
-import {AREAS,MAX_PHOTO_BYTES,validId} from "../../maintenance-types";
+import {LEGACY_AREAS,MAX_PHOTO_BYTES,validId} from "../../maintenance-types";
 import {MaintenanceError,clean,createOrder,maintenanceOrders,updateOrder} from "../../maintenance-store";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -29,9 +29,12 @@ export async function POST(request:NextRequest){
  if(Number(request.headers.get("content-length")||0)>MAX_PHOTO_BYTES+20_000)return error("Photo is too large.",413);
  if(!allowReport(request))return error("Too many reports. Please wait a moment.",429);
  try{
-  const form=await request.formData(),id=form.get("id"),area=clean(form.get("area"),60,"area",true);
-  if(!validId(id)||!AREAS.includes(area))return error("Choose a valid area.");
-  const location=clean(form.get("location"),150,"location",area==="Other");
+  const form=await request.formData(),id=form.get("id");
+  if(!validId(id))return error("Invalid request identifier.");
+  // Accept an older cached form during rollout without losing its area.
+  const area=form.has("area")?clean(form.get("area"),60,"area",true):undefined;
+  if(area&&!LEGACY_AREAS.includes(area))return error("Choose a valid area.");
+  const location=clean(form.get("location"),150,"location",!area||area==="Other");
   const equipment=clean(form.get("equipment"),150,"piece of equipment",true);
   const description=clean(form.get("description"),2000,"issue description",true);
   const file=form.get("photo");let photo:Uint8Array|null=null;
@@ -40,7 +43,7 @@ export async function POST(request:NextRequest){
    photo=new Uint8Array(await file.arrayBuffer());
    if(photo[0]!==255||photo[1]!==216||photo[photo.length-2]!==255||photo[photo.length-1]!==217)return error("Choose a valid JPEG photo.");
   }
-  const record=await createOrder({id,area,location,equipment,description},photo);
+  const record=await createOrder({id,...(area?{area}:{}),location,equipment,description},photo);
   return reply({receipt:{id:record.id,createdAt:record.createdAt}},201);
  }catch(e){return failure(e);}
 }
@@ -51,8 +54,9 @@ export async function PATCH(request:NextRequest){
  try{
   const raw=await request.text();if(raw.length>8192)return error("Update too large.",413);
   let body;try{body=JSON.parse(raw);}catch{return error("Invalid update.");}
-  if(!validId(body?.id)||!["progress","fixed"].includes(body.status))return error("Choose a valid work order status.");
+  if(!validId(body?.id)||body.status!=="fixed")return error("Choose a valid work order status.");
   const by=clean(body.by??"",100,"manager name"),note=clean(body.note??"",1000,"update note");
   return reply({record:await updateOrder(body.id,body.status,by,note)});
  }catch(e){return failure(e);}
 }
+

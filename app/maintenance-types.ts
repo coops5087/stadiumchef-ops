@@ -1,12 +1,15 @@
 export const MAINTENANCE_API = "/api/maintenance";
 export const MAX_PHOTO_BYTES = 1_000_000;
-export const AREAS = ["Concessions", "Suites", "Clubs", "Catering", "Commissary Kitchen", "Warehouse", "Stewarding", "Press Box", "Other"];
+// Used only to accept requests from previous versions of the form.
+export const LEGACY_AREAS = ["Concessions", "Suites", "Clubs", "Catering", "Commissary Kitchen", "Warehouse", "Stewarding", "Press Box", "Other"];
 export const EQUIPMENT = ["Combi oven", "Oven", "Fryer", "Grill / griddle", "Steamer", "Tilt skillet", "Refrigerator", "Freezer", "Walk-in cooler", "Walk-in freezer", "Hot box", "Dish machine", "Ice machine", "Sink / plumbing", "Electrical", "Other"];
-export type Status = "open" | "progress" | "fixed";
-export const LABELS: Record<Status,string> = {open:"Open",progress:"In progress",fixed:"Fixed"};
+export type Status = "open" | "fixed";
+export type HistoricalStatus = Status | "progress";
+export const LABELS: Record<Status,string> = {open:"Open",fixed:"Fixed"};
+export const HISTORY_LABELS: Record<HistoricalStatus,string> = {...LABELS,progress:"Work started"};
 export type WorkOrder = {
- id:string; area:string; location:string; equipment:string; description:string; createdAt:string;
- status:Status; photo:boolean; updates:{status:Status; at:string; by:string; note:string}[];
+ id:string; location:string; equipment:string; description:string; createdAt:string;
+ status:Status; photo:boolean; updates:{status:HistoricalStatus; at:string; by:string; note:string}[];
 };
 export const validId = (x:unknown):x is string => typeof x==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x);
 export function day(iso:string) {
@@ -23,19 +26,20 @@ export function duration(ms:number) {
  return h>=24?Math.floor(h/24)+"d "+h%24+"h":(m===60?(h+1)+"h":h+"h "+m+"m");
 }
 export function summarize(rows:WorkOrder[]) {
- const counts={open:0,progress:0,fixed:0};
+ const counts={open:0,fixed:0};
  let resolutionMs=0;
- const areas:Record<string,{total:number;open:number;progress:number;fixed:number}>={};
+ const locations=new Map<string,{total:number;open:number;fixed:number}>();
  for(const row of rows) {
   counts[row.status]++;
-  const area=areas[row.area]??(areas[row.area]={total:0,open:0,progress:0,fixed:0});
-  area.total++;area[row.status]++;
+  const location=locations.get(row.location)??{total:0,open:0,fixed:0};
+  location.total++;location[row.status]++;locations.set(row.location,location);
   if(row.status==="fixed") {const fixed=row.updates.findLast(u=>u.status==="fixed");if(fixed)resolutionMs+=Math.max(0,Date.parse(fixed.at)-Date.parse(row.createdAt));}
  }
- return {total:rows.length,...counts,percent:rows.length?Math.round(counts.fixed/rows.length*100):0,average:counts.fixed?duration(resolutionMs/counts.fixed):"—",areas:Object.entries(areas).sort(([a],[b])=>a.localeCompare(b))};
+ return {total:rows.length,...counts,percent:rows.length?Math.round(counts.fixed/rows.length*100):0,average:counts.fixed?duration(resolutionMs/counts.fixed):"—",locations:[...locations.entries()].sort(([a],[b])=>a.localeCompare(b))};
 }
 export function csv(rows:WorkOrder[]) {
  // Prevent spreadsheet formula injection, including whitespace/control-prefixed formulas.
  const cell=(value:unknown)=>{let s=String(value??"");if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
- return "\uFEFF"+[["Work order","Area","Specific location","Equipment","Issue","Reported (ET)","Status","Started (ET)","Fixed (ET)","Last updated by","Updates","Photo attached"],...rows.map(r=>[orderRef(r.id),r.area,r.location,r.equipment,r.description,stamp(r.createdAt),LABELS[r.status],r.updates.find(u=>u.status==="progress")?.at?stamp(r.updates.find(u=>u.status==="progress")!.at):"",r.updates.findLast(u=>u.status==="fixed")?.at?stamp(r.updates.findLast(u=>u.status==="fixed")!.at):"",r.updates.at(-1)?.by||"",r.updates.map(u=>stamp(u.at)+" "+LABELS[u.status]+(u.by?" by "+u.by:"")+(u.note?" — "+u.note:"")).join(" | "),r.photo?"Yes":"No"])].map(row=>row.map(cell).join(",")).join("\r\n");
+ return "\uFEFF"+[["Work order","Location","Equipment","Issue","Reported (ET)","Status","Fixed (ET)","Last updated by","Updates","Photo attached"],...rows.map(r=>[orderRef(r.id),r.location,r.equipment,r.description,stamp(r.createdAt),LABELS[r.status],r.updates.findLast(u=>u.status==="fixed")?.at?stamp(r.updates.findLast(u=>u.status==="fixed")!.at):"",r.updates.at(-1)?.by||"",r.updates.map(u=>stamp(u.at)+" "+HISTORY_LABELS[u.status]+(u.by?" by "+u.by:"")+(u.note?" — "+u.note:"")).join(" | "),r.photo?"Yes":"No"])].map(row=>row.map(cell).join(",")).join("\r\n");
 }
+
