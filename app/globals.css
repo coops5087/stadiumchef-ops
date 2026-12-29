@@ -1767,36 +1767,43 @@ a:focus-visible {
 }
 @media(max-width:760px) {
   .app-shell[data-screen="dashboard"] .sidebar {
-    padding:0;min-height:63px;display:grid;align-items:center;border-bottom:1px solid #9a2530;
+    padding:0;min-height:56px;display:grid;align-items:center;border-bottom:1px solid #9a2530;
     background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),linear-gradient(180deg,#141618,#070809);
   }
-  .app-shell[data-screen="dashboard"] .brand {padding:14px 10px;border:0;}
+  .app-shell[data-screen="dashboard"] .brand {padding:11px 10px;border:0;}
   .app-shell[data-screen="dashboard"] .brand-stadium,
   .app-shell[data-screen="dashboard"] .brand-ops {display:inline-block;font-size:27px;line-height:1.15;letter-spacing:0;font-weight:900;}
   .app-shell[data-screen="dashboard"] .brand-stadium {margin-right:7px;}
   .app-shell[data-screen="dashboard"] .brand-ops {margin:0;padding:0;}
-  .dashboard-home {padding:15px clamp(12px,5.12vw,22px) calc(40px + env(safe-area-inset-bottom,0px));}
+  .dashboard-home {padding:12px clamp(12px,5.12vw,22px) calc(20px + env(safe-area-inset-bottom,0px));}
   .dashboard-identity h1 {font-size:clamp(19px,5.35vw,23px);}
   .dashboard-admin .avatar {width:37px;height:37px;min-width:37px;min-height:37px;}
+  .dashboard-identity p {margin-top:4px;}
+  .dashboard-home .one-sheet-home {margin-top:10px;gap:8px;}
+  .dashboard-home .one-sheet-link {min-height:76px;padding:8px 12px;}
+  .dashboard-home .one-sheet-placeholder {min-height:76px;}
   .dashboard-home .one-sheet-link strong {font-size:15px;}
-  .dashboard-section-title {font-size:17px;}
+  .dashboard-section-title {font-size:17px;margin:13px 0 9px;}
+  .dashboard-department-grid {gap:8px;}
+  .dashboard-shared-grid {gap:6px;}
   .dashboard-tile-copy strong {font-size:clamp(13px,3.49vw,15px);}
   .dashboard-tile-copy small {font-size:clamp(10px,2.55vw,11px);}
-  .dashboard-department-card {gap:8px;padding:11px 8px 11px 11px;}
+  .dashboard-department-card {min-height:70px;gap:8px;padding:8px 8px 8px 11px;}
   .dashboard-department-card .dashboard-tile-arrow {width:13px;}
   .dashboard-department-icon {width:36px;height:36px;flex-basis:36px;}
   .dashboard-shared-card .dashboard-tile-copy strong {font-size:13px;}
   .dashboard-shared-card .dashboard-tile-arrow {width:13px;}
-  .dashboard-shared-card {gap:10px;padding:10px 10px 10px 12px;}
+  .dashboard-shared-card {min-height:56px;gap:8px;padding:7px 10px 7px 12px;}
+  .dashboard-food-card {min-height:80px;margin-top:14px;padding:10px 12px;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;}
 }
 @media(max-width:390px) {
   .dashboard-home {padding-left:12px;padding-right:12px;}
-  .dashboard-department-card {gap:6px;padding:10px 7px 10px 9px;}
+  .dashboard-department-card {gap:6px;padding:8px 7px 8px 9px;}
   .dashboard-department-icon {width:31px;height:34px;flex-basis:31px;border-radius:8px;}
   .dashboard-department-icon svg {width:21px;height:21px;}
-  .dashboard-shared-card {gap:7px;padding:9px;}
+  .dashboard-shared-card {gap:7px;padding:7px 9px;}
   .dashboard-shared-icon {width:20px;flex-basis:20px;}
-  .dashboard-food-card {grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:12px 10px;}
+  .dashboard-food-card {grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:10px;}
   .dashboard-food-shield {width:36px;height:36px;}
   .dashboard-food-shield svg {width:27px;height:27px;}
   .dashboard-food-copy strong {font-size:19px;}
