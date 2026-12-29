@@ -51,4 +51,21 @@ assert.ok(get("nfl-snacks","White Bean Dip").description.includes("naan bread"))
 assert.equal(menuEntries.filter(e=>e.menu==="MLS"&&!e.sheetOnly&&!e.id.startsWith("mls-wing-flavors")).length,166);
 assert.deepEqual(menuCategories.filter(c=>c.menu==="NFL").map(c=>c.entries.length),[19,8,23,9,7,8,10,17]);
 for(const query of ["cold seafood platter","pesto pasta salad","dirty bird","nothing bundt cakes","mediterranean crudite","banana pudding trifle","popcorn remix","sushi","lobster mac"]){assert.ok(menuEntries.some(e=>matchesMenu(e,query)),query);}
+const {allergenSummary}=load(path.join(dir,"allergen-summary.ts"));
+const allSummaries=menuEntries.map(e=>[e,allergenSummary(e)]);
+for(const [e,{listed,verify}] of allSummaries){
+ assert.ok(listed.every(a=>e.indicated.includes(a)||e.menu==="MLS"&&e.matrix.some(r=>r.yes.includes(a))||a==="Nuts (Type Unspecified)"&&e.markers.includes("Contains Nuts")||["Mustard","Celery","Coconut"].includes(a)&&e.description.toLowerCase().includes(a.toLowerCase())));
+ assert.ok(verify.every(a=>e.matrix.some(r=>r.yes.includes(a)||r.conditional.includes(a))));
+ assert.ok(verify.every(a=>!listed.includes(a)));
+}
+assert.deepEqual(allergenSummary(get("salads","Classic Caesar Salad")).listed,["Milk","Egg","Fish","Wheat"]);
+assert.deepEqual(allergenSummary(get("snacks","Potato Chips + Gourmet Dips")).verify,["Wheat"]);
+assert.deepEqual(allergenSummary(get("sweets","Cupcakes")).verify,["Tree Nuts","Peanuts"]);
+assert.ok(allergenSummary(get("salads","Chinese Chicken Salad")).listed.includes("Sesame"));
+assert.ok(!allergenSummary(get("salads","Chinese Chicken Salad")).listed.includes("Peanuts"));
+assert.ok(allergenSummary(get("nfl-salads","Classic Caesar Salad")).verify.includes("Fish"));
+assert.ok(!allergenSummary(get("nfl-salads","Classic Caesar Salad")).listed.includes("Fish"));
+assert.equal(allergenSummary(get("nfl-entrees","ATL Wings - Dirty Bird")).verify.length,0);
+assert.ok(allergenSummary(get("nfl-entrees","ATL Wings")).note.includes("Dirty Bird Unverified"));
+assert.ok(!allergenSummary(get("nfl-entrees","Cold Seafood Platter")).verify.includes("Fish"));
 console.log("PASS: "+menuEntries.length+" listings; category counts, unique IDs, ingredient evidence, source pages, uncertainty, variant differences and normalized searches.");
