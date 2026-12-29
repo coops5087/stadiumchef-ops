@@ -1,4 +1,5 @@
 "use client";
+import {recordOpsTask} from "../../analytics-client";
 import {useState,useEffect,useMemo,useCallback,type FormEvent} from "react";
 import {CheckCircle2,ClipboardList,RefreshCw,LockKeyhole,MapPin,ChevronRight,Download,Mail,Search,Image as ImageIcon,Share2} from "lucide-react";
 import {MAINTENANCE_API,LABELS,HISTORY_LABELS,day,stamp,orderRef,duration,summarize,csv,type WorkOrder,type Status} from "../../maintenance-types";
@@ -44,7 +45,7 @@ export default function Manager(){
  }
  async function update(e:FormEvent){
   e.preventDefault();if(!editing||saving)return;setSaving(true);setError("");
-  try{const r=await fetch(MAINTENANCE_API,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...editing,by,note})});if(r.status===401){window.location.reload();return;}const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to update.");setRecords(prev=>prev.map(x=>x.id===d.record.id?d.record:x));setEditing(null);setNote("");setSynced(new Date().toISOString());}
+  try{const r=await fetch(MAINTENANCE_API,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...editing,by,note})});if(r.status===401){window.location.reload();return;}const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to update.");if(d.record.status==="fixed"&&records.find(x=>x.id===d.record.id)?.status!=="fixed")recordOpsTask("maintenance-fixed");setRecords(prev=>prev.map(x=>x.id===d.record.id?d.record:x));setEditing(null);setNote("");setSynced(new Date().toISOString());}
   catch(e){setError(e instanceof Error?e.message:"Unable to update.");}finally{setSaving(false);}
  }
  const available=!!synced&&!loading&&!saving;

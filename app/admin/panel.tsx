@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { COST_MENU_ENABLED } from "../feature-flags";
-import { ArrowLeft, ChevronRight, FileText, LockKeyhole, LogOut, Truck, Calculator, UsersRound } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, LockKeyhole, LogOut, Truck, Calculator, UsersRound, ChartNoAxesCombined } from "lucide-react";
 
 export default function AdminHome({owner}:{owner:boolean}){
   const [password,setPassword]=useState("");
@@ -38,6 +38,9 @@ export default function AdminHome({owner}:{owner:boolean}){
         <div><h1>StadiumChef Admin</h1><span><LockKeyhole size={14}/> Private controls</span></div>
       </header>
       <nav className="sc-admin-actions" aria-label="Administration">
+        <a href="/admin/analytics" className="sc-admin-action sc-doc-action">
+          <span className="sc-action-icon"><ChartNoAxesCombined size={25}/></span><span><strong>Usage Analytics</strong><small>App adoption &amp; feature usage</small></span><ChevronRight size={22}/>
+        </a>
         <a href="/one-sheet-admin" className="sc-admin-action sc-doc-action">
           <span className="sc-action-icon"><FileText size={25}/></span><span><strong>Culinary One-Sheeter</strong><small>Upload &amp; publish</small></span><ChevronRight size={22}/>
         </a>

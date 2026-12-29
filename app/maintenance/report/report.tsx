@@ -1,4 +1,5 @@
 "use client";
+import {recordOpsTask} from "../../analytics-client";
 import {useState,useRef,useEffect,type FormEvent} from "react";
 import {Camera,CheckCircle2,Send,Trash2,Plus} from "lucide-react";
 import {EQUIPMENT,MAINTENANCE_API,MAX_PHOTO_BYTES,orderRef,stamp} from "../../maintenance-types";
@@ -40,7 +41,7 @@ export default function Report(){
    const response=await fetch(MAINTENANCE_API,{method:"POST",body:form});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.receipt)throw Error(data.error||"Unable to submit. Please try again.");
-   setReceipt(data.receipt);setPhoto(null);
+   recordOpsTask("maintenance-report");setReceipt(data.receipt);setPhoto(null);
   }catch(e){setError(e instanceof Error?e.message:"Unable to submit. Please retry.");}finally{setBusy(false);}
  }
  if(receipt)return <section className={s.successPanel}><CheckCircle2 size={54}/><h2>Request submitted</h2><p><strong>{orderRef(receipt.id)}</strong></p><p>{stamp(receipt.createdAt)}</p><p>Management can now view and track this work order.</p><button className={s.primary} onClick={reset}><Plus size={20}/> Submit another request</button></section>;

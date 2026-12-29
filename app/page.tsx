@@ -43,7 +43,7 @@ type Screen = "dashboard" | "concessions" | "concession-videos" | "warehouse" | 
 type IconType = typeof Home;
 
 function SidebarItem({ label, Icon, active = false, comingSoon = false, onClick }: { label: string; Icon: IconType; active?: boolean; comingSoon?: boolean; onClick?: () => void }) {
-  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} disabled={comingSoon} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}{comingSoon&&<small className="sidebar-coming-soon">Coming Soon</small>}</span></button>;
+  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} data-analytics-feature={({Concessions:"concessions",Clubs:"clubs",Suites:"suites",Catering:"catering",Warehouse:"warehouse","Food Safety":"food-safety","Culinary Documents":"culinary-documents","Event Calendar":"event-calendar","Maintenance Request":"maintenance","Cost a Menu Item":"cost-menu"} as Record<string,string>)[label]} disabled={comingSoon} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}{comingSoon&&<small className="sidebar-coming-soon">Coming Soon</small>}</span></button>;
 }
 
 function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
@@ -80,7 +80,7 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
       <h2 className="dashboard-section-title">Departments</h2>
       <div className="dashboard-department-grid">
         {departments.map(({ name, description, icon: Icon, screen }) => (
-          <button type="button" className="dashboard-tile dashboard-department-card" data-ops-tap-nav="" key={name} onClick={launch[screen]}>
+          <button type="button" className="dashboard-tile dashboard-department-card" data-ops-tap-nav="" data-analytics-feature={screen} key={name} onClick={launch[screen]}>
             <span className="dashboard-department-icon"><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span>
             <span className="dashboard-tile-copy"><strong>{name}</strong><small>{description}</small></span>
             <ChevronRight className="dashboard-tile-arrow" size={16} strokeWidth={1.8} aria-hidden="true"/>
@@ -92,10 +92,10 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
         {sharedTools.map(({ name, icon: Icon, href, comingSoon }) => {
           const contents = <><Icon className="dashboard-shared-icon" size={22} strokeWidth={1.75} aria-hidden="true"/><span className="dashboard-tile-copy"><strong>{name}</strong>{comingSoon && <small>Coming Soon</small>}</span>{!comingSoon && <ChevronRight className="dashboard-tile-arrow" size={15} strokeWidth={1.8} aria-hidden="true"/>}</>;
           const className = "dashboard-tile dashboard-shared-card" + (comingSoon ? " dashboard-coming-soon" : "");
-          return comingSoon ? <button key={name} type="button" className={className} disabled>{contents}</button> : href ? <a key={name} className={className} href={href}>{contents}</a> : <button key={name} type="button" className={className} data-ops-tap-nav="" onClick={openWarehouse}>{contents}</button>;
+          return comingSoon ? <button key={name} type="button" className={className} disabled>{contents}</button> : href ? <a key={name} className={className} href={href}>{contents}</a> : <button key={name} type="button" className={className} data-ops-tap-nav="" data-analytics-feature="warehouse" onClick={openWarehouse}>{contents}</button>;
         })}
       </div>
-      <button type="button" className="dashboard-food-card" data-ops-tap-nav="" onClick={openFoodSafety}>
+      <button type="button" className="dashboard-food-card" data-ops-tap-nav="" data-analytics-feature="food-safety" onClick={openFoodSafety}>
         <span className="dashboard-food-shield"><ShieldCheck size={30} strokeWidth={1.5} aria-hidden="true"/></span>
         <span className="dashboard-food-copy"><strong>Food Safety</strong><small>Temperature Logs &amp; Documents</small></span>
         <span className="dashboard-food-open">Open <ChevronRight size={18} aria-hidden="true"/></span>
@@ -133,7 +133,7 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
       <button className="back-button persistent-back" onClick={goBack}><ArrowLeft size={18} aria-hidden="true" /> {videos ? "Back" : "BACK TO DASHBOARD"}</button>
       <CollapsibleToolGroup key={videos?"video-return":"concessions"} name="Concession Stand Operational Videos" accent="game-day" Icon={Video} initiallyOpen={videos}>
         {concessionVideos.map(video => (
-          <a key={video.name} className="ops-access-tile" href={video.url} target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open video in a new tab"}>
+          <a key={video.name} className="ops-access-tile" href={video.url} data-analytics-feature="operational-videos" target="_blank" rel="noopener noreferrer" aria-label={video.name + " — open video in a new tab"}>
             <div className="ops-tile-title">
               <div style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
                 <PlayCircle size={27} strokeWidth={1.75} aria-hidden="true" style={{color:"var(--group-accent)",flexShrink:0}} />
@@ -148,7 +148,7 @@ function ConcessionsDirectory({ videos, goBack }: { videos: boolean; goBack: () 
         <a className="ops-access-tile" href="/concessions/staffing-grids"><div className="ops-tile-title"><h3>Open Staffing Grids Library</h3><ChevronRight size={23} aria-hidden="true"/></div></a>
       </CollapsibleToolGroup>
       <CollapsibleToolGroup name="Concessions Portion Audit" accent="food-safety" Icon={ClipboardCheck}>
-        <a className="ops-access-tile" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">
+        <a className="ops-access-tile" data-analytics-feature="portion-audit" href="https://petersottile-portion-control-audit.share.connect.posit.cloud/" target="_blank" rel="noopener noreferrer" aria-label="Concessions Portion Audit — open audit in a new tab">
           <div className="ops-tile-title"><h3>Open Portion Audit</h3><ExternalLink size={21} aria-hidden="true" /></div>
         </a>
       </CollapsibleToolGroup>
@@ -201,7 +201,7 @@ function ClubsBuilder({ goBack }: { goBack: () => void }) {
           <input ref={inputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={(event) => selectFile(event.target.files?.[0])} />
           {file ? <FileSpreadsheet size={48} /> : <UploadCloud size={48} />}<h2>{file ? file.name : "UPLOAD CLUBS MASTER SHEET"}</h2><p>{file ? "Click to choose a different workbook" : "Drag and drop the Excel file here, or click to browse"}</p>
         </div>
-        <button className="build-button" disabled={!file || status === "processing"} onClick={buildWorkbook}>{status === "processing" ? <><span className="spinner" /> BUILDING CLUB BREAKOUTS...</> : <>CREATE CLUB BREAKOUT SHEETS <ChevronRight size={21} /></>}</button>
+        <button className="build-button" data-analytics-feature="clubs-builder" disabled={!file || status === "processing"} onClick={buildWorkbook}>{status === "processing" ? <><span className="spinner" /> BUILDING CLUB BREAKOUTS...</> : <>CREATE CLUB BREAKOUT SHEETS <ChevronRight size={21} /></>}</button>
         {status === "ready" && <div className="result-panel success"><CheckCircle2 size={27} /><div><strong>CLUB BREAKOUT WORKBOOK IS READY</strong><span>{message}</span></div><a href={downloadUrl} download={downloadName}><Download size={19} /> DOWNLOAD COMPLETED WORKBOOK</a></div>}
         {status === "error" && <div className="result-panel error"><AlertCircle size={25} /><div><strong>WE COULDN&apos;T PROCESS THAT WORKBOOK</strong><span>{message}</span></div></div>}
       </div>

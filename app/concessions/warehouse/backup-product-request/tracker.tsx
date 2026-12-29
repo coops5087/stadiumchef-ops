@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {ArrowLeft,Check,CheckCircle2,ClipboardList,Clock3,LockKeyhole,LogOut,MapPin,PackageCheck,RefreshCw,Truck,Warehouse,X,ChevronRight,ChevronDown,Bell,CalendarDays,Plus,Search,History,AlertTriangle} from "lucide-react";
 import {BACKUP_LOCATIONS,BACKUP_API,BACKUP_FULFILLMENT_PATH,BACKUP_LABELS,BACKUP_ORDER,backupDateLabel,backupTime,backupTimestamp,validBackupDate,validBackupId,type BackupRequest,type BackupResult,type BackupStatus,type BackupEvent,type BackupEventHistory} from "../../../backup-product-types";
+import {recordOpsTask} from "../../../analytics-client";
 import BackupNotifications from "./notifications";
 import styles from "./tracker.module.css";
 
@@ -157,8 +158,9 @@ export default function BackupFulfillment({initialDate}:{initialDate:string}){
   }
   async function advance(record:BackupRequest,actor:string){
     const pushing=record.status==="requested";
-    return save({id:record.id,date:record.date,...(record.eventId?{eventId:record.eventId}:{}),action:pushing?"push":"deliver",actor},
+    const saved=await save({id:record.id,date:record.date,...(record.eventId?{eventId:record.eventId}:{}),action:pushing?"push":"deliver",actor},
       pushing?"Product marked as pushing to "+record.location+".":"Delivery confirmed at "+record.location+".");
+    if(saved)recordOpsTask(pushing?"warehouse-push":"warehouse-delivery");return saved;
   }
   const counts=Object.fromEntries(BACKUP_ORDER.map(stage=>[stage,records.filter(r=>r.status===stage).length])) as Record<BackupStatus,number>;
   const visible=records.filter(r=>r.status===tab).filter(r=>!filter||r.location===filter)

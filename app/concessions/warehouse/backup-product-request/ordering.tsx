@@ -2,6 +2,7 @@
 import {useRef,useState,useEffect,useCallback,type FormEvent} from "react";
 import {ArrowLeft,Bell,CheckCircle2,ChevronDown,MapPin,PackagePlus,CalendarDays,RefreshCw} from "lucide-react";
 import {BACKUP_PRODUCTS,BACKUP_LOCATIONS,BACKUP_UNITS,BACKUP_API,backupDateLabel,type BackupPublicEvent,type BackupReceipt} from "../../../backup-product-types";
+import {recordOpsTask} from "../../../analytics-client";
 import BackupNotifications from "./notifications";
 import styles from "./tracker.module.css";
 
@@ -48,7 +49,7 @@ export default function BackupOrdering(){
         throw new Error(data.error||"Unable to send the request. Try again.");
       }
       if(!data.receipt||typeof data.receipt.id!=="string")throw new Error("Could not verify your submission. Retry to confirm.");
-      setReceipt(data.receipt);retry.current=null;setProduct("");setQuantity("");setNote("");
+      recordOpsTask("warehouse-request");setReceipt(data.receipt);retry.current=null;setProduct("");setQuantity("");setNote("");
       requestAnimationFrame(()=>receiptRef.current?.scrollIntoView({behavior:"smooth",block:"center"}));
     }catch(err){setError(err instanceof Error?err.message:"Unable to send. Try again.");}
     finally{inFlight.current=false;setBusy(false);}
