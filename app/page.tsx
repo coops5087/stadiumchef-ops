@@ -6,27 +6,27 @@ import CollapsibleToolGroup from "./collapsible-tool-group";
 import OneSheetButton from "./one-sheet-button";
 import { COST_MENU_ENABLED } from "./feature-flags";
 import {
-  Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
-  CalendarDays, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole, Wrench, GraduationCap,
+  Home, Sandwich, Wine, CookingPot, Utensils, Calculator,
+  CalendarDays, ShieldCheck, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole, Wrench, GraduationCap,
   UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
 const departments = [
-  { name: "CONCESSIONS", description: "Production, pars, stands, ordering, tags, and game-day execution tools.", icon: Sandwich, status: "OPEN", active: true },
-  { name: "CLUBS", description: "Club production tools, breakout sheets, and service support.", icon: Wine, status: "OPEN", active: true },
-  { name: "SUITES", description: "Hot-box tracking, menu readiness, and team notifications.", icon: CookingPot, status: "OPEN", active: true },
-  { name: "CATERING", description: "Banquet production, BEO support, prep organization, and event execution.", icon: Utensils, status: "OPEN", active: true },
-];
+  { name: "Concessions", description: "Stands & Production", icon: Sandwich, screen: "concessions" },
+  { name: "Clubs", description: "Premium Dining", icon: Wine, screen: "clubs" },
+  { name: "Suites", description: "Hot Box & Builds", icon: CookingPot, screen: "suites" },
+  { name: "Catering", description: "Banquets & Events", icon: Utensils, screen: "catering" },
+] as const;
 
 const sharedTools = [
-  { name: "CULINARY DOCUMENTS", description: "Access and save culinary forms and cart tags.", icon: FileText },
+  { name: "Culinary Documents", icon: FileText, href: "/culinary-documents" },
   COST_MENU_ENABLED
-    ? { name: "COST A MENU ITEM", description: "Quick menu and per-guest costing tools.", icon: Calculator }
-    : { name: "RECIPE LIBRARY", description: "Access culinary recipes and reference guides.", icon: BookOpen },
-  { name: "EVENT CALENDAR", description: "View upcoming stadium events and key culinary dates.", icon: CalendarDays },
-  { name: "WAREHOUSE", description: "Backup product requests and fulfillment tracking.", icon: Warehouse },
-  { name: "MAINTENANCE REQUEST", description: "Report equipment issues and track repairs.", icon: Wrench },
-  { name: "CULINARY TRAINING", description: "Training resources and culinary standards.", icon: GraduationCap },
+    ? { name: "Cost A Menu Item", icon: Calculator, href: "/cost-a-menu" }
+    : { name: "Recipe Library", icon: BookOpen, comingSoon: true },
+  { name: "Event Calendar", icon: CalendarDays, href: "/event-calendar" },
+  { name: "Warehouse", icon: Warehouse },
+  { name: "Maintenance Request", icon: Wrench, href: "/maintenance" },
+  { name: "Culinary Training", icon: GraduationCap, comingSoon: true },
 ];
 
 const navigation = [
@@ -43,7 +43,7 @@ type Screen = "dashboard" | "concessions" | "concession-videos" | "warehouse" | 
 type IconType = typeof Home;
 
 function SidebarItem({ label, Icon, active = false, comingSoon = false, onClick }: { label: string; Icon: IconType; active?: boolean; comingSoon?: boolean; onClick?: () => void }) {
-  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} disabled={comingSoon} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}{comingSoon&&<small className="sidebar-coming-soon">Coming soon</small>}</span></button>;
+  return <button className={`sidebar-item ${active ? "sidebar-active" : ""}`} data-ops-tap-nav={onClick ? "" : undefined} disabled={comingSoon} onClick={onClick}><Icon size={21} strokeWidth={1.7} /><span>{label}{comingSoon&&<small className="sidebar-coming-soon">Coming Soon</small>}</span></button>;
 }
 
 function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
@@ -56,32 +56,50 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
       <nav className="sidebar-nav">
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
-      <div className="sidebar-heading">SHARED TOOLS</div>
+      <div className="sidebar-heading">Shared Tools</div>
       <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Food Safety" && screen === "food-safety") || (label === "Warehouse" && screen === "warehouse")} comingSoon={label === "Recipe Library" || label === "Culinary Training"} onClick={label === "Maintenance Request" ? () => window.location.assign("/maintenance") : label === "Warehouse" ? () => setScreen("warehouse") : label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <div className="section-title"><span className="chevrons">»</span><span>{children}</span><div className="section-line" /></div>;
-}
-
 function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openFoodSafety, openWarehouse }: { openConcessions: () => void; openClubs: () => void; openSuites: () => void; openCatering: () => void; openFoodSafety: () => void; openWarehouse: () => void }) {
+  const launch = { concessions: openConcessions, clubs: openClubs, suites: openSuites, catering: openCatering };
   return (
-    <section className="main-content">
-      <header className="hero">
-        <div className="hero-copy"><div className="welcome">WELCOME BACK,</div><h1>MERCEDES-BENZ STADIUM<br />CULINARY DEPARTMENT</h1><OneSheetButton /></div>
-        <div className="hero-design" />
-        <div className="user-area"><div className="notification"><Bell size={24} /><span>3</span></div><a className="sc-entry" href="/admin" aria-label="StadiumChef private admin"><span className="avatar">SC</span><span className="user-name">StadiumChef</span><span className="user-arrow">⌄</span></a></div>
+    <section className="main-content dashboard-home" aria-label="StadiumOps Dashboard">
+      <header className="dashboard-intro">
+        <div className="dashboard-identity">
+          <div>
+            <h1>Mercedes-Benz Stadium</h1>
+            <p>Culinary Department</p>
+          </div>
+          <a className="sc-entry dashboard-admin" href="/admin" aria-label="StadiumChef private admin"><span className="avatar">SC</span></a>
+        </div>
+        <OneSheetButton />
       </header>
-      <SectionTitle>DEPARTMENTS</SectionTitle>
-      <div className="department-grid">
-        {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : item.name === "CONCESSIONS" ? openConcessions : item.name === "CATERING" ? openCatering : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
+      <h2 className="dashboard-section-title">Departments</h2>
+      <div className="dashboard-department-grid">
+        {departments.map(({ name, description, icon: Icon, screen }) => (
+          <button type="button" className="dashboard-tile dashboard-department-card" data-ops-tap-nav="" key={name} onClick={launch[screen]}>
+            <span className="dashboard-department-icon"><Icon size={23} strokeWidth={1.8} aria-hidden="true"/></span>
+            <span className="dashboard-tile-copy"><strong>{name}</strong><small>{description}</small></span>
+            <ChevronRight className="dashboard-tile-arrow" size={16} strokeWidth={1.8} aria-hidden="true"/>
+          </button>
+        ))}
       </div>
-      <SectionTitle>SHARED TOOLS</SectionTitle>
-      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{item.name === "WAREHOUSE" ? <button className="open-button" onClick={openWarehouse}>OPEN <ChevronRight size={20}/></button> : item.name === "MAINTENANCE REQUEST" ? <a className="open-button" href="/maintenance">OPEN <ChevronRight size={20}/></a> : (item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU ITEM") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU ITEM" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
-      <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY</h2><p>Temperature log capture, location archives, and manager review.</p></div><button className="ops-food-open" onClick={openFoodSafety}>OPEN <ChevronRight size={20}/></button></section>
+      <h2 className="dashboard-section-title">Shared Tools</h2>
+      <div className="dashboard-shared-grid">
+        {sharedTools.map(({ name, icon: Icon, href, comingSoon }) => {
+          const contents = <><Icon className="dashboard-shared-icon" size={22} strokeWidth={1.75} aria-hidden="true"/><span className="dashboard-tile-copy"><strong>{name}</strong>{comingSoon && <small>Coming Soon</small>}</span>{!comingSoon && <ChevronRight className="dashboard-tile-arrow" size={15} strokeWidth={1.8} aria-hidden="true"/>}</>;
+          const className = "dashboard-tile dashboard-shared-card" + (comingSoon ? " dashboard-coming-soon" : "");
+          return comingSoon ? <button key={name} type="button" className={className} disabled>{contents}</button> : href ? <a key={name} className={className} href={href}>{contents}</a> : <button key={name} type="button" className={className} data-ops-tap-nav="" onClick={openWarehouse}>{contents}</button>;
+        })}
+      </div>
+      <button type="button" className="dashboard-food-card" data-ops-tap-nav="" onClick={openFoodSafety}>
+        <span className="dashboard-food-shield"><ShieldCheck size={30} strokeWidth={1.5} aria-hidden="true"/></span>
+        <span className="dashboard-food-copy"><strong>Food Safety</strong><small>Temperature Logs &amp; Documents</small></span>
+        <span className="dashboard-food-open">Open <ChevronRight size={18} aria-hidden="true"/></span>
+      </button>
     </section>
   );
 }
@@ -212,7 +230,7 @@ export default function HomePage() {
     if(url.href!==window.location.href)window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[]);
   const department=screen==="concession-videos"?"concessions":screen==="dashboard"||screen==="food-safety"?undefined:screen;
-  return <main className="app-shell" data-department={department}><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openCatering={()=>setScreen("catering")} openFoodSafety={()=>setScreen("food-safety")} openWarehouse={()=>setScreen("warehouse")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="warehouse"?<WarehouseDirectory goBack={()=>setScreen("dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:screen==="catering"?<CateringDirectory goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
+  return <main className="app-shell" data-department={department} data-screen={screen}><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openCatering={()=>setScreen("catering")} openFoodSafety={()=>setScreen("food-safety")} openWarehouse={()=>setScreen("warehouse")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="warehouse"?<WarehouseDirectory goBack={()=>setScreen("dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:screen==="catering"?<CateringDirectory goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
 }
 
 
