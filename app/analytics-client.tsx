@@ -21,6 +21,7 @@ export function featureForPath(path:string):Feature|null{
   if(path==="/culinary-documents")return "culinary-documents";
   if(path==="/event-calendar")return "event-calendar";
   if(path==="/game-day-builds")return "game-day-builds";
+  if(path==="/suites/menu-allergens")return "suite-menu-allergens";
   if(path==="/suites-menu-builds")return "suites-menu-builds";
   if(path==="/cost-a-menu")return "cost-menu";
   const role=path.match(/^\/(?:api\/hub\/launch|unlock)\/(push-crew|push-manager|food-team|food-chef|temp-capture|temp-review)$/)?.[1];

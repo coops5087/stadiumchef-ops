@@ -6,6 +6,7 @@ export const FEATURES = {
   "staffing-grids": ["Staffing Grids", "Concessions"], "operational-videos": ["Operational Videos", "Concessions"], "portion-audit": ["Portion Audit", "Concessions"],
   "clubs-builder": ["Clubs Production Tools", "Clubs"], "hot-box": ["Suites Hot Box Tracker", "Suites"],
   "game-day-builds": ["Game Day Builds", "Suites"], "suites-menu-builds": ["Suites Menu Builds", "Suites"],
+  "suite-menu-allergens": ["Suite Menu Allergens", "Suites"],
   "temperature-log": ["Temperature Log Tracker", "Food Safety"], "food-safety-documents": ["Food Safety Documents", "Food Safety"],
   "backup-request": ["Backup Product Request", "Warehouse"], "backup-tracker": ["Backup Product Tracker", "Warehouse"],
   maintenance: ["Maintenance Request", "Shared Tools"], "maintenance-report": ["Report Equipment Issue", "Shared Tools"], "maintenance-management": ["Maintenance Management", "Shared Tools"],
