@@ -7,7 +7,7 @@ import OneSheetButton from "./one-sheet-button";
 import { COST_MENU_ENABLED } from "./feature-flags";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, ChefHat, Calculator,
-  CalendarDays, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole,
+  CalendarDays, ShieldCheck, Bell, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole, Wrench, GraduationCap,
   UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
 } from "lucide-react";
 
@@ -25,6 +25,8 @@ const sharedTools = [
     : { name: "RECIPE LIBRARY", description: "Access culinary recipes and reference guides.", icon: BookOpen },
   { name: "EVENT CALENDAR", description: "View upcoming stadium events and key culinary dates.", icon: CalendarDays },
   { name: "WAREHOUSE", description: "Backup product requests and fulfillment tracking.", icon: Warehouse },
+  { name: "MAINTENANCE REQUEST", description: "Report equipment issues and track repairs.", icon: Wrench },
+  { name: "CULINARY TRAINING", description: "Training resources and culinary standards.", icon: GraduationCap },
 ];
 
 const navigation = [
@@ -34,7 +36,7 @@ const navigation = [
 
 const sharedNavigation = [
   ["Culinary Documents", FileText], COST_MENU_ENABLED ? (["Cost a Menu Item", Calculator] as const) : (["Recipe Library", BookOpen] as const),
-  ["Event Calendar", CalendarDays], ["Warehouse", Warehouse], ["Food Safety", ShieldCheck],
+  ["Event Calendar", CalendarDays], ["Warehouse", Warehouse], ["Maintenance Request", Wrench], ["Culinary Training", GraduationCap], ["Food Safety", ShieldCheck],
 ] as const;
 
 type Screen = "dashboard" | "concessions" | "concession-videos" | "warehouse" | "clubs" | "suites" | "catering" | "food-safety";
@@ -55,7 +57,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
       <div className="sidebar-heading">SHARED TOOLS</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Food Safety" && screen === "food-safety") || (label === "Warehouse" && screen === "warehouse")} comingSoon={label === "Recipe Library"} onClick={label === "Warehouse" ? () => setScreen("warehouse") : label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Food Safety" && screen === "food-safety") || (label === "Warehouse" && screen === "warehouse")} comingSoon={label === "Recipe Library" || label === "Culinary Training"} onClick={label === "Maintenance Request" ? () => window.location.assign("/maintenance") : label === "Warehouse" ? () => setScreen("warehouse") : label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
@@ -78,7 +80,7 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
         {departments.map((item) => { const Icon = item.icon; return <article className="tool-card department-card" key={item.name}><Icon className="department-icon" size={67} strokeWidth={1.35} /><h2>{item.name}</h2><p>{item.description}</p>{item.active ? <button className="open-button" onClick={item.name === "SUITES" ? openSuites : item.name === "CONCESSIONS" ? openConcessions : item.name === "CATERING" ? openCatering : openClubs}>OPEN <ChevronRight size={21} /></button> : <div className="coming-soon">{item.status} <ChevronRight size={17} /></div>}</article>; })}
       </div>
       <SectionTitle>SHARED TOOLS</SectionTitle>
-      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{item.name === "WAREHOUSE" ? <button className="open-button" onClick={openWarehouse}>OPEN <ChevronRight size={20}/></button> : (item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU ITEM") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU ITEM" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
+      <div className="shared-grid">{sharedTools.map((item) => { const Icon = item.icon; return <article className="tool-card shared-card" key={item.name}><Icon className="shared-icon" size={49} strokeWidth={1.35} /><h3>{item.name}</h3><p>{item.description}</p>{item.name === "WAREHOUSE" ? <button className="open-button" onClick={openWarehouse}>OPEN <ChevronRight size={20}/></button> : item.name === "MAINTENANCE REQUEST" ? <a className="open-button" href="/maintenance">OPEN <ChevronRight size={20}/></a> : (item.name === "EVENT CALENDAR" || item.name === "CULINARY DOCUMENTS" || item.name === "COST A MENU ITEM") ? <a className="open-button" href={item.name === "EVENT CALENDAR" ? "/event-calendar" : item.name === "COST A MENU ITEM" ? "/cost-a-menu" : "/culinary-documents"}>OPEN <ChevronRight size={20}/></a> : <div className="coming-soon">COMING SOON <ChevronRight size={16} /></div>}</article>; })}</div>
       <section className="food-safety-banner"><div className="shield-wrap"><ShieldCheck size={48} strokeWidth={1.4} /></div><div className="food-safety-copy"><h2>FOOD SAFETY</h2><p>Temperature log capture, location archives, and manager review.</p></div><button className="ops-food-open" onClick={openFoodSafety}>OPEN <ChevronRight size={20}/></button></section>
     </section>
   );
@@ -212,4 +214,5 @@ export default function HomePage() {
   const department=screen==="concession-videos"?"concessions":screen==="dashboard"||screen==="food-safety"?undefined:screen;
   return <main className="app-shell" data-department={department}><Sidebar screen={screen} setScreen={setScreen}/><div className="hub-main">{screen==="dashboard"?<Dashboard openConcessions={()=>setScreen("concessions")} openClubs={()=>setScreen("clubs")} openSuites={()=>setScreen("suites")} openCatering={()=>setScreen("catering")} openFoodSafety={()=>setScreen("food-safety")} openWarehouse={()=>setScreen("warehouse")}/>:screen==="concessions"||screen==="concession-videos"?<ConcessionsDirectory videos={screen==="concession-videos"} goBack={()=>setScreen(screen==="concession-videos"?"concessions":"dashboard")}/>:screen==="warehouse"?<WarehouseDirectory goBack={()=>setScreen("dashboard")}/>:screen==="clubs"?<ClubsBuilder goBack={()=>setScreen("dashboard")}/>:screen==="catering"?<CateringDirectory goBack={()=>setScreen("dashboard")}/>:<OpsLinks key={screen} section={screen} goBack={()=>setScreen("dashboard")}/>}</div></main>;
 }
+
 
