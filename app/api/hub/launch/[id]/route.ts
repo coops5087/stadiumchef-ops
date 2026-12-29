@@ -30,7 +30,7 @@ export async function GET(_req:NextRequest,{params}:{params:Promise<{id:string}>
 export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>}){
   const {id}=await params;
   if(!isLinkId(id)||!isProtectedLink(id))return NextResponse.json({error:"Tool not found."},{status:404,headers:noCache});
-  if(!sameOrigin(req))return NextResponse.json({error:"Open the password prompt in Stadium Ops."},{status:403,headers:noCache});
+  if(!sameOrigin(req))return NextResponse.json({error:"Open the management PIN prompt in StadiumOps."},{status:403,headers:noCache});
   if(!passwordConfigured())return redirect(promptUrl(id,"unavailable"));
   if(Number(req.headers.get("content-length")||0)>4096)return redirect(promptUrl(id,"incorrect"));
   let password:FormDataEntryValue|null=null;

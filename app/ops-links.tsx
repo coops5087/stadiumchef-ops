@@ -16,7 +16,7 @@ function AccessTile({ id }: { id: LinkId }) {
         <span className="ops-role">{item.role}</span>
         <span className={`ops-access-status ${locked ? "is-protected" : "is-open"}`}>
           <AccessIcon size={13} aria-hidden="true" />
-          {locked ? "Password required" : "No password"}
+          {locked ? "Management PIN" : "No password"}
         </span>
       </div>
       <div className="ops-tile-title">
