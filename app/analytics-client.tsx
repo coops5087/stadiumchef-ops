@@ -10,6 +10,8 @@ function allowedPage(path:string){return !/^\/(admin(?:\/|$)|one-sheet-admin(?:\
 export function featureForPath(path:string):Feature|null{
   if(path==="/concessions/warehouse/backup-product-request/fulfillment")return "backup-tracker";
   if(path==="/concessions/warehouse/backup-product-request")return "backup-request";
+  if(path==="/food-safety/food-error-catch")return "food-error-catch";
+  if(path==="/food-safety/food-error-catch/review")return "food-error-catch-review";
   if(path==="/maintenance/report")return "maintenance-report";
   if(path==="/maintenance/manage")return "maintenance-management";
   if(path==="/maintenance")return "maintenance";

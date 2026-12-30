@@ -7,6 +7,7 @@ export const FEATURES = {
   "clubs-builder": ["Clubs Production Tools", "Clubs"], "hot-box": ["Suites Hot Box Tracker", "Suites"],
   "game-day-builds": ["Game Day Builds", "Suites"], "suites-menu-builds": ["Suites Menu Builds", "Suites"],
   "suite-menu-allergens": ["Suite Menu Allergens", "Suites"],
+  "food-error-catch": ["Food Error Catch", "Food Safety"], "food-error-catch-review": ["Review Food Error Catches", "Food Safety"],
   "temperature-log": ["Temperature Log Tracker", "Food Safety"], "food-safety-documents": ["Food Safety Documents", "Food Safety"],
   "backup-request": ["Backup Product Request", "Warehouse"], "backup-tracker": ["Backup Product Tracker", "Warehouse"],
   maintenance: ["Maintenance Request", "Shared Tools"], "maintenance-report": ["Report Equipment Issue", "Shared Tools"], "maintenance-management": ["Maintenance Management", "Shared Tools"],
@@ -17,6 +18,7 @@ export const TASKS = {
   "warehouse-push": "Warehouse Push Confirmations",
   "warehouse-delivery": "Warehouse Delivery Confirmations",
   "maintenance-report": "Equipment Issues Reported",
+  "food-error-catch-report": "Food Error Catches Reported",
   "maintenance-fixed": "Equipment Issues Marked Fixed",
 } as const;
 export type Feature = keyof typeof FEATURES;

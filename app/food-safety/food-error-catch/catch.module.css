@@ -1,0 +1,11 @@
+.reviewLink{margin-top:12px;justify-content:flex-start;text-align:left;padding:13px}
+.reviewLink span{flex:1}.reviewLink>svg:first-child{color:#f38b95}
+.reviewCount{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 14px}
+.reviewCount h2{margin:0;font-size:19px}.reviewCount span{font-size:13px;color:#bfc3ca}
+.catchCard{--color:#a6e4b5;--border:#427451;--tint:#16281e;background:linear-gradient(135deg,#182b21,#181a1c 80%);border:1px solid #41654d;border-left:4px solid #8cdda5;border-radius:10px;padding:14px;min-width:0}
+.catchCard h3{margin:5px 0 8px;font-size:21px;line-height:1.25;overflow-wrap:anywhere}
+.catchCard time{font-size:12px;color:#b9c0c6}.catchCard .found{display:flex;align-items:center;gap:6px;color:#f2f2f3;font-size:14px;overflow-wrap:anywhere}
+.found svg{color:#a6e4b5;flex:none}.catchCard small{font-size:11px;color:#b4c0b8;font-weight:700}
+.cardTop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.cardTop>div{min-width:0}.cardTop>svg{color:#9de0af;flex:none}
+.photoButton{width:100%;margin:9px 0 0;justify-content:flex-start}.photoButton span{flex:1;text-align:left}
+.photoError{font-size:13px;color:#f8b4ba;margin:9px 0 0}

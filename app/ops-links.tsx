@@ -2,6 +2,7 @@
 
 import { ArrowLeft, BellRing, ChevronRight, ClipboardCheck, CookingPot, LockKeyhole, LockKeyholeOpen, ShieldCheck, Truck, FileText, ThermometerSun, Snowflake, BookOpen, type LucideIcon } from "lucide-react";
 import CollapsibleToolGroup from "./collapsible-tool-group";
+import { FOOD_CATCH_PATH } from "./food-error-catch-types";
 import { foodSafetyDocuments } from "./food-safety-documents";
 import { links, isProtectedLink, type LinkId } from "./ops-link-config";
 
@@ -79,7 +80,11 @@ export default function OpsLinks({ section, goBack }: {
           <div className="ops-tool-group ops-group-hot-box"><a className="ops-tool-heading ops-disclosure-heading" href="/suites/menu-allergens" style={{textDecoration:"none",color:"inherit",borderBottom:0}}><span className="ops-tool-icon"><ShieldCheck size={25} strokeWidth={1.8} aria-hidden="true"/></span><span className="ops-disclosure-name">Suite Menu Allergens</span><ChevronRight size={23} strokeWidth={2.2} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/></a></div>
         </>
       ) : (
-        <><ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} /><FoodSafetyDocuments/></>
+        <>
+          <ToolGroup name="MBS Temperature Log Tracker" accent="food-safety" Icon={ClipboardCheck} ids={["temp-capture", "temp-review"]} />
+          <div className="ops-tool-group ops-group-food-safety"><a className="ops-tool-heading ops-disclosure-heading" href={FOOD_CATCH_PATH} style={{textDecoration:"none",color:"inherit",borderBottom:0}}><span className="ops-tool-icon"><ShieldCheck size={25} strokeWidth={1.8} aria-hidden="true"/></span><span className="ops-disclosure-name">Food Error Catch</span><ChevronRight size={23} strokeWidth={2.2} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/></a></div>
+          <FoodSafetyDocuments/>
+        </>
       )}
     </section>
   );
