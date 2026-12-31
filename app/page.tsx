@@ -8,7 +8,7 @@ import { COST_MENU_ENABLED } from "./feature-flags";
 import {
   Home, Sandwich, Wine, CookingPot, Utensils, Calculator,
   CalendarDays, ShieldCheck, ChevronRight, UtensilsCrossed, BookOpen, Warehouse, PackagePlus, LockKeyhole, Wrench, GraduationCap,
-  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound,
+  UploadCloud, FileSpreadsheet, FileText, Download, ArrowLeft, CheckCircle2, AlertCircle, Video, PlayCircle, ExternalLink, ClipboardCheck, UsersRound, Globe2,
 } from "lucide-react";
 
 const departments = [
@@ -36,7 +36,7 @@ const navigation = [
 
 const sharedNavigation = [
   ["Culinary Documents", FileText], COST_MENU_ENABLED ? (["Cost a Menu Item", Calculator] as const) : (["Recipe Library", BookOpen] as const),
-  ["Event Calendar", CalendarDays], ["Warehouse", Warehouse], ["Maintenance Request", Wrench], ["Culinary Training", GraduationCap], ["Food Safety", ShieldCheck],
+  ["Event Calendar", CalendarDays], ["Warehouse", Warehouse], ["Maintenance Request", Wrench], ["Culinary Training", GraduationCap], ["Food Safety", ShieldCheck], ["Regional Section", Globe2],
 ] as const;
 
 type Screen = "dashboard" | "concessions" | "concession-videos" | "warehouse" | "clubs" | "suites" | "catering" | "food-safety";
@@ -57,7 +57,7 @@ function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Sc
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
       </nav>
       <div className="sidebar-heading">Shared Tools</div>
-      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Food Safety" && screen === "food-safety") || (label === "Warehouse" && screen === "warehouse")} comingSoon={label === "Recipe Library" || label === "Culinary Training"} onClick={label === "Maintenance Request" ? () => window.location.assign("/maintenance") : label === "Warehouse" ? () => setScreen("warehouse") : label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
+      <nav className="sidebar-nav">{sharedNavigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Food Safety" && screen === "food-safety") || (label === "Warehouse" && screen === "warehouse")} comingSoon={label === "Recipe Library" || label === "Culinary Training"} onClick={label === "Regional Section" ? () => window.location.assign("/regional") : label === "Maintenance Request" ? () => window.location.assign("/maintenance") : label === "Warehouse" ? () => setScreen("warehouse") : label === "Food Safety" ? () => setScreen("food-safety") : label === "Event Calendar" ? () => window.location.assign("/event-calendar") : label === "Culinary Documents" ? () => window.location.assign("/culinary-documents") : label === "Cost a Menu Item" ? () => window.location.assign("/cost-a-menu") : undefined} />)}</nav>
       <div className="sidebar-footer"><div className="footer-icon"><UtensilsCrossed size={30} strokeWidth={1.4} /></div><div>BUILT FOR OPERATIONS.</div><strong>DRIVEN BY PASSION.</strong></div>
     </aside>
   );
@@ -100,6 +100,11 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
         <span className="dashboard-food-copy"><strong>Food Safety</strong><small>Temperature Logs &amp; Documents</small></span>
         <span className="dashboard-food-open">Open <ChevronRight size={18} aria-hidden="true"/></span>
       </button>
+      <a className="dashboard-regional-card" href="/regional">
+        <span className="dashboard-regional-icon"><Globe2 size={25} strokeWidth={1.7} aria-hidden="true"/></span>
+        <span className="dashboard-food-copy"><strong>Regional Section</strong><small>Regional Leadership</small></span>
+        <LockKeyhole size={17} aria-hidden="true"/><ChevronRight size={18} aria-hidden="true"/>
+      </a>
     </section>
   );
 }

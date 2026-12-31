@@ -1816,3 +1816,8 @@ a:focus-visible {
   .dashboard-food-copy small {font-size:11px;}
 }
 @media(prefers-reduced-motion:reduce) {.dashboard-tile {transition:none;}}
+
+.dashboard-regional-card{display:grid;grid-template-columns:45px minmax(0,1fr) auto auto;align-items:center;gap:11px;margin-top:10px;padding:11px 15px;min-height:68px;border:1px solid #59606a;border-left:3px solid #c0c6ce;border-radius:9px;color:#f3f4f4;text-decoration:none;background:linear-gradient(112deg,#262b32,#15171b);box-shadow:0 4px 16px #0003}
+.dashboard-regional-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #555c66;background:#343b45;border-radius:9px;color:#d0d8e1}
+.dashboard-regional-card>svg{color:#a7b2c0;flex:none}.dashboard-regional-card:hover{border-color:#e6edf4;background:#2a3039}.dashboard-regional-card:focus-visible{outline:2px solid #ff808c;outline-offset:3px}
+@media(max-width:430px){.dashboard-regional-card{padding:9px 11px;gap:8px;min-height:62px;margin-top:9px;grid-template-columns:40px minmax(0,1fr) auto auto}.dashboard-regional-icon{width:36px;height:36px}.dashboard-regional-card .dashboard-food-copy strong{font-size:17px}}
