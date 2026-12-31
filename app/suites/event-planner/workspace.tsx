@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
-import {LockKeyhole,UnlockKeyhole,CloudUpload,FileCheck2,ClipboardList,ClipboardCheck,ChevronRight,AlertCircle,CheckCircle2,History,Search,Download,ArrowUpRight} from "lucide-react";
+import {LockKeyhole,UnlockKeyhole,CloudUpload,FileCheck2,ClipboardList,ClipboardCheck,ChevronRight,AlertCircle,CheckCircle2,History,Search,Download,ArrowUpRight,Trash2,RotateCcw} from "lucide-react";
 import {aggregate,buildTransfer,suggestion,type CatalogItem,type Mapping} from "./mapping";
-import {SWEEP_STORAGE,choiceKey,rowChanges,type SweepReport,type SweepSnapshot,type SweepArchive,type Choice} from "./transfer";
+import {SWEEP_STORAGE,choiceKey,rowChanges,readSweepHistory,deleteSweepData,watchSweepReset,type SweepReport,type SweepSnapshot,type SweepArchive,type Choice} from "./transfer";
 import {MAX_PDF_BYTES} from "./parse-report";
 import {csvText} from "../prep-calculator/model";
 import s from "../prep-calculator/prep.module.css";
@@ -19,17 +19,15 @@ export function Unlock(){
 }
 type Filter="review"|"matched"|"component"|"manual"|"all";
 const fmtDate=(date:string)=>new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"});
-function readHistory():SweepSnapshot[]{
- try{const d=JSON.parse(localStorage.getItem(SWEEP_STORAGE)||"null") as SweepArchive|null;return Array.isArray(d?.history)?d.history.filter(x=>x?.report?.rows?.length&&x?.transfer?.id&&x?.choices).slice(0,24):[];}catch{return []}
-}
 function exportReview(report:SweepReport,choices:Record<string,Choice>,catalog:CatalogItem[]){
  const csv=csvText([["Event Date",report.date],["Game Time",report.time],["Report Date",report.reportDate],["Item Number","Report Item","Category","Report Qty","Disposition","Confirmed Menu Orders","Calculator Item"],...report.rows.map(r=>{const c=choices[r.id];return [r.id,r.name,r.category,r.qty,c.target==="manual"?"Manual / not calculated":c.target==="covered"?"Covered component / verify extras":"Menu order",c.target==="manual"||c.target==="covered"?"":c.qty,catalog.find(i=>i.id===c.target)?.name||""]})]);
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="suites-sweep-review-"+report.date+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function Planner({catalog,mapping}:{catalog:CatalogItem[];mapping:Mapping}){
- const [report,setReport]=useState<SweepReport|null>(null),[choices,setChoices]=useState<Record<string,Choice>>({}),[event,setEvent]=useState(""),[buffer,setBuffer]=useState<0|5|10>(0),[fileName,setFileName]=useState(""),[history,setHistory]=useState<SweepSnapshot[]>([]),[filter,setFilter]=useState<Filter>("review"),[query,setQuery]=useState(""),[reviewed,setReviewed]=useState(false),[busy,setBusy]=useState(false),[dragging,setDragging]=useState(false),[err,setErr]=useState(""),[generated,setGenerated]=useState<SweepSnapshot|null>(null),[previous,setPrevious]=useState<SweepSnapshot|null>(null),[lockBusy,setLockBusy]=useState(false);
+ const [report,setReport]=useState<SweepReport|null>(null),[choices,setChoices]=useState<Record<string,Choice>>({}),[event,setEvent]=useState(""),[buffer,setBuffer]=useState<0|5|10>(0),[fileName,setFileName]=useState(""),[history,setHistory]=useState<SweepSnapshot[]>([]),[filter,setFilter]=useState<Filter>("review"),[query,setQuery]=useState(""),[reviewed,setReviewed]=useState(false),[busy,setBusy]=useState(false),[dragging,setDragging]=useState(false),[err,setErr]=useState(""),[generated,setGenerated]=useState<SweepSnapshot|null>(null),[previous,setPrevious]=useState<SweepSnapshot|null>(null),[lockBusy,setLockBusy]=useState(false),[manageNotice,setManageNotice]=useState(""),[manageError,setManageError]=useState("");
  const input=useRef<HTMLInputElement>(null),reviewRef=useRef<HTMLDivElement>(null),resultRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{const h=readHistory();setHistory(h);if(h[0])setGenerated(h[0]);},[]);
+ useEffect(()=>{const h=readSweepHistory();setHistory(h);if(h[0])setGenerated(h[0]);return watchSweepReset();},[]);
+ const savedEvents=useMemo(()=>{const groups=new Map<string,SweepSnapshot[]>();for(const snap of history){const key=snap.report.eventKey;const group=groups.get(key)||[];group.push(snap);groups.set(key,group);}return [...groups.entries()];},[history]);
  const presets=useMemo(()=>Object.fromEntries((report?.rows||[]).map(r=>[r.id,suggestion(r,mapping,catalog)])),[report,mapping,catalog]);
  const counts=useMemo(()=>{const n={matched:0,review:0,component:0,manual:0,all:0};for(const r of report?.rows||[]){const c=choices[r.id];if(!c)continue;n.all++;if(c.target==="manual")n.manual++;else if(c.target==="covered")n.component++;else if(c.review)n.review++;else n.matched++;}return n;},[choices,report]);
  const visible=(report?.rows||[]).filter(r=>{const c=choices[r.id];if(!c)return false;const kind=c.target==="manual"?"manual":c.target==="covered"?"component":c.review?"review":"matched";return (filter==="all"||kind===filter)&&((r.id+" "+r.name+" "+(catalog.find(i=>i.id===c.target)?.name||"")).toLowerCase().includes(query.toLowerCase().trim()))});
@@ -41,14 +39,14 @@ export function Planner({catalog,mapping}:{catalog:CatalogItem[];mapping:Mapping
   const prior=new Map<string,Choice>();
   for(const snap of [...h].reverse())for(const row of snap.report.rows){const c=snap.choices[row.id];if(c)prior.set(choiceKey(row),c);}
   const next:Record<string,Choice>={};for(const row of r.rows){const preset=suggestion(row,mapping,catalog),saved=prior.get(choiceKey(row));const valid=saved&&(saved.target==="manual"||saved.target==="covered"||catalog.some(i=>i.id===saved.target));const target=valid?saved.target:preset.target;next[row.id]={target,qty:row.qty,review:preset.kind==="review"||preset.kind==="manual"||Boolean(valid&&(saved.review||saved.target!==preset.target))};}
-  setReport(r);setFileName(name);setChoices(next);setEvent(old?.transfer.event||"Suites Event · "+fmtDate(r.date)+" · "+r.time.replace(/:00 (?=[AP]M)/," "));setBuffer(old?.transfer.buffer||0);setPrevious(old);setGenerated(null);setFilter("review");setQuery("");setReviewed(false);setErr("");
+  setReport(r);setFileName(name);setChoices(next);setEvent(old?.transfer.event||"Suites Event · "+fmtDate(r.date)+" · "+r.time.replace(/:00 (?=[AP]M)/," "));setBuffer(old?.transfer.buffer||0);setPrevious(old);setGenerated(null);setFilter("review");setQuery("");setReviewed(false);setErr("");setManageNotice("");setManageError("");
   requestAnimationFrame(()=>reviewRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));
  }
  async function upload(file?:File){
   if(!file||busy)return;if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){setErr("Choose a Kitchen Summary PDF.");return;}
   if(file.size>MAX_PDF_BYTES){setErr("Use a PDF smaller than 4 MB.");return;}
   if(report&&!window.confirm("Replace this ungenerated or reviewed sweep? Only generated snapshots remain in history."))return;
-  setBusy(true);setErr("");try{const res=await fetch(API+"/parse",{method:"POST",headers:{"Content-Type":"application/pdf"},body:file,cache:"no-store"});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||"Unable to read PDF.");const r=data.report as SweepReport;if(!r?.rows?.length)throw Error("No report rows found.");const h=readHistory();setHistory(h);loadReport(r,h,file.name);}catch(e){setErr(e instanceof Error?e.message:"Unable to read report.");}finally{setBusy(false);if(input.current)input.current.value="";}
+  setBusy(true);setErr("");try{const res=await fetch(API+"/parse",{method:"POST",headers:{"Content-Type":"application/pdf"},body:file,cache:"no-store"});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.error||"Unable to read PDF.");const r=data.report as SweepReport;if(!r?.rows?.length)throw Error("No report rows found.");const h=readSweepHistory();setHistory(h);loadReport(r,h,file.name);}catch(e){setErr(e instanceof Error?e.message:"Unable to read report.");}finally{setBusy(false);if(input.current)input.current.value="";}
  }
  function edit(id:string,patch:Partial<Choice>){setChoices(x=>({...x,[id]:{...x[id],...patch,review:true}}));setReviewed(false);setErr("");}
  function generate(){
@@ -58,15 +56,35 @@ export function Planner({catalog,mapping}:{catalog:CatalogItem[];mapping:Mapping
    if(!window.confirm("Generate both calculators? This replaces the previous quantities in both tools on this device. The earlier sweep stays in comparison history."))return;
    const transfer=buildTransfer(report,choices,catalog,event,buffer,crypto.randomUUID(),new Date().toISOString());
    const snapshot={report,transfer,choices};
-   const h=readHistory();
+   const h=readSweepHistory();
    const same=h.filter(x=>x.report.eventKey===report.eventKey).slice(0,1);
    const other=h.filter(x=>x.report.eventKey!==report.eventKey).slice(0,22);
    const list=[snapshot,...same,...other];localStorage.setItem(SWEEP_STORAGE,JSON.stringify({latest:transfer,history:list} satisfies SweepArchive));
-   setHistory(list);setGenerated(snapshot);setReviewed(false);setReport(null);setChoices({});setFileName("");requestAnimationFrame(()=>resultRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));
+   setHistory(list);setGenerated(snapshot);setManageNotice("");setReviewed(false);setReport(null);setChoices({});setFileName("");requestAnimationFrame(()=>resultRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));
   }catch(e){setErr(e instanceof Error?e.message:"Could not save this plan on your device.");}
  }
  async function lock(){setLockBusy(true);try{await auth("logout");window.location.replace(ROOT);}catch{setLockBusy(false);setErr("Could not lock the planner.");}}
- function restore(snap:SweepSnapshot){if(report&&!window.confirm("Discard this ungenerated sweep?"))return;loadReport(snap.report,readHistory(),"Saved sweep · "+fmtDate(snap.report.reportDate));setChoices({...snap.choices});setEvent(snap.transfer.event);setBuffer(snap.transfer.buffer);}
+ function clearCurrent(remaining:SweepSnapshot[]){
+  setReport(null);setChoices({});setEvent("");setBuffer(0);setFileName("");setPrevious(null);setGenerated(remaining[0]||null);setFilter("review");setQuery("");setReviewed(false);setDragging(false);setErr("");if(input.current)input.current.value="";
+ }
+ function discardUpload(){
+  if(!report||busy||!window.confirm("Discard this current PDF upload and its review changes? Previously generated sweeps will stay saved."))return;
+  const h=readSweepHistory();setHistory(h);clearCurrent(h);setManageNotice("Current upload discarded.");
+ }
+ function removeEvent(key:string,name:string){
+  if(busy||!window.confirm("Delete "+name+" and all its saved sweeps from this device? Calculator drafts generated from this event (including edits) will be cleared. If another saved event remains, it becomes the latest sweep if needed. This cannot be undone."))return;
+  try{
+   setManageError("");setManageNotice("");const remaining=deleteSweepData(key);setHistory(remaining);setManageNotice("Event and saved sweeps deleted.");
+   if(!report||report.eventKey===key)clearCurrent(remaining);
+   else{setPrevious(remaining.find(x=>x.report.eventKey===report.eventKey)||null);setReviewed(false);}
+  }catch(e){setManageError("Could not delete the event. Check device storage and try again.");}
+ }
+ function resetPlanner(){
+  if(busy||!window.confirm("Reset Suites Event Planner? This permanently deletes all uploaded and saved event information, sweep history, and calculator drafts generated from the planner on this device, including edits. Independent calculator drafts, recipe libraries, and other StadiumOps tools stay intact. This cannot be undone."))return;
+  try{setManageError("");setManageNotice("");deleteSweepData(null);setHistory([]);clearCurrent([]);setManageNotice("Event planner reset. Ready for a new upload.");}
+  catch{setManageError("Could not reset the planner. Check device storage and try again.");}
+ }
+ function restore(snap:SweepSnapshot){if(report&&!window.confirm("Discard this ungenerated sweep?"))return;loadReport(snap.report,readSweepHistory(),"Saved sweep · "+fmtDate(snap.report.reportDate));setChoices({...snap.choices});setEvent(snap.transfer.event);setBuffer(snap.transfer.buffer);}
  return <>
  <div className={s.statusBar}><span><LockKeyhole size={15}/> Management Access</span><button disabled={lockBusy} onClick={lock}>{lockBusy?"Locking…":"Lock Planner & Tools"}</button></div>
  <section className={s.setup}>
@@ -75,8 +93,9 @@ export function Planner({catalog,mapping}:{catalog:CatalogItem[];mapping:Mapping
   <button type="button" className={p.drop} data-dragging={dragging} disabled={busy} onClick={()=>input.current?.click()} onDragOver={e=>{e.preventDefault();if(!busy)setDragging(true)}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);upload(e.dataTransfer.files?.[0])}}>
     <CloudUpload size={35}/><strong>{busy?"Reading Your Sweep…":"Choose PDF Or Drop It Here"}</strong><span>Kitchen Summary Report · Combined</span>
   </button>
+  {report&&<button type="button" className={p.dangerButton+" "+p.discardButton} disabled={busy} onClick={discardUpload}><Trash2 size={18}/> Discard Current Upload</button>}
   <p className={s.hint}>Original PDF is processed for this upload and not retained. Only the combined menu rows and your approved plan are saved on this device.</p>
-  {err&&<p className={s.error} role="alert">{err}</p>}
+  {err&&<p className={s.error} role="alert">{err}</p>}{manageNotice==="Current upload discarded."&&<p className={s.saved} role="status">{manageNotice}</p>}
  </section>
  {generated&&!report&&<div className={p.success} ref={resultRef}><div className={p.successTitle}><CheckCircle2 size={25}/><div><h2>Event Production Generated</h2><p>{generated.transfer.event}</p></div></div><div className={p.stats}><div><strong>{Object.keys(generated.transfer.prepOrders).length}</strong><small>Prep Menu Items</small></div><div><strong>{Object.keys(generated.transfer.orderOrders).length}</strong><small>Order Menu Items</small></div><div><strong>{generated.transfer.manualCount}</strong><small>Manual Review</small></div></div>
   <div className={p.outputs}><a href="/suites/prep-calculator"><ClipboardCheck size={22}/><span><strong>Open Prep Calculator</strong><small>Generated Production Sheets</small></span><ChevronRight size={18}/></a><a href="/suites/order-guide"><ClipboardList size={22}/><span><strong>Open Order Guide</strong><small>Generated Purchasing List</small></span><ChevronRight size={18}/></a></div>
@@ -113,6 +132,15 @@ export function Planner({catalog,mapping}:{catalog:CatalogItem[];mapping:Mapping
    {err&&<p className={s.error} role="alert">{err}</p>}
   </section>
  </div>}
- {!!history.length&&<section className={s.setup}><div className={s.sectionTop}><h2>Saved Sweeps</h2><span>On This Device</span></div><div className={p.history}>{history.map((snap,i)=><button key={snap.transfer.id} onClick={()=>restore(snap)}><History size={19}/><span><strong>{snap.transfer.event}</strong><small>{fmtDate(snap.report.reportDate)} Report · {snap.report.rows.length} Rows{i===0?" · Latest":""}</small></span><ArrowUpRight size={17}/></button>)}</div><p className={s.hint}>Up to two generated sweeps per event are retained for comparison. No cross-device syncing.</p></section>}
+ <section className={s.setup}>
+  <div className={s.sectionTop}><h2>Manage Events</h2><span>On This Device</span></div>
+  {savedEvents.length?<div className={p.savedEvents}>{savedEvents.map(([key,sweeps])=><article className={p.savedEvent} key={key}>
+   <div className={p.eventTitle}><div><strong>{sweeps[0].transfer.event}</strong><small>{fmtDate(sweeps[0].report.date)} · {sweeps.length} {sweeps.length===1?"Sweep":"Sweeps"}</small></div><button type="button" className={p.dangerButton} disabled={busy} onClick={()=>removeEvent(key,sweeps[0].transfer.event)} aria-label={"Delete event "+sweeps[0].transfer.event}><Trash2 size={17}/> Delete Event</button></div>
+   <div className={p.history}>{sweeps.map(snap=><button key={snap.transfer.id} disabled={busy} onClick={()=>restore(snap)}><History size={19}/><span><strong>{fmtDate(snap.report.reportDate)} Report</strong><small>{snap.report.rows.length} Rows{snap.transfer.id===history[0]?.transfer.id?" · Latest":""}</small></span><ArrowUpRight size={17}/></button>)}</div>
+  </article>)}</div>:<p className={s.empty}>No Saved Events.</p>}
+  <button type="button" className={p.dangerButton+" "+p.resetButton} disabled={busy} onClick={resetPlanner}><RotateCcw size={19}/> Reset Event Planner</button>
+  <p className={s.hint}>Remove all uploaded and saved event data and planner-generated calculator drafts. Recipes, matching rules and independent calculator drafts stay intact.</p>
+  {manageError&&<p className={s.error} role="alert">{manageError}</p>}{manageNotice&&manageNotice!=="Current upload discarded."&&<p className={s.saved} role="status">{manageNotice}</p>}
+ </section>
  </>;
 }

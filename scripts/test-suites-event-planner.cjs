@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),ts=require("typescript"),crypto=require("node:crypto");
 function load(f){const code=ts.transpileModule(fs.readFileSync(f,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const mod={exports:{}};new Function("require","module","exports",code)(n=>n==="server-only"?{}:n.startsWith(".")?load(path.resolve(path.dirname(f),n+".ts")):require(n),mod,mod.exports);return mod.exports}
-const {parsePages}=load("app/suites/event-planner/parse-report.ts"),{makeCatalog,suggestion,aggregate,buildTransfer}=load("app/suites/event-planner/mapping.ts"),{rowChanges,readTransfer,SWEEP_STORAGE}=load("app/suites/event-planner/transfer.ts");
+const {parsePages}=load("app/suites/event-planner/parse-report.ts"),{makeCatalog,suggestion,aggregate,buildTransfer}=load("app/suites/event-planner/mapping.ts"),{rowChanges,readTransfer,SWEEP_STORAGE,PREP_DRAFT_STORAGE,ORDER_DRAFT_STORAGE,SWEEP_RESET_STORAGE,readSweepHistory,deleteSweepData,watchSweepReset}=load("app/suites/event-planner/transfer.ts");
 const head=(i,n)=>"Kitchen Summary Report Date:\nTime:\nPage:\n12/31/2026\n15:21\n"+i+" of "+n+"\n";
 const combined="Kitchen Summary Combined\n1/10/2027 1:00:00 PM thru 1/10/2027 1:00:00 PM\nHot Food\n";
 const header="Item Number Item Description Qty.\n";
@@ -17,4 +17,46 @@ assert.equal(rowChanges(report,{...report,rows:[{...report.rows[0],qty:14},repor
 const transfer=buildTransfer(report,choices,catalog,"Event",5,"transfer1",new Date().toISOString());assert.equal(transfer.buffer,5);assert.equal(transfer.date,"2027-01-10");const store=new Map([[SWEEP_STORAGE,JSON.stringify({latest:transfer,history:[]})]]);global.localStorage={getItem:k=>store.get(k)};assert.deepEqual(readTransfer(),transfer);
 const auth=load("app/suites-event-planner-auth.ts");process.env.MAINTENANCE_MANAGER_AUTH=JSON.stringify({signingKey:crypto.randomBytes(32).toString("base64url")});const now=Date.now(),cookie=auth.createPlannerSession(now);assert(auth.validPlannerSession(cookie,now));assert(!auth.validPlannerSession(cookie+"x",now));assert(!auth.validPlannerSession(cookie,now+13*3600000));
 
-console.log("Event planner parser, mapping, comparison, transfer and session tests passed.");
+// Event deletion and full reset must not remove other events or unrelated drafts.
+const snapA={report,transfer:{...transfer,id:"a",event:"Event A"},choices};
+const snapAOld={...snapA,transfer:{...snapA.transfer,id:"a-old"}};
+const snapB={report:{...report,eventKey:"2027-01-11 1:00:00 PM",date:"2027-01-11"},transfer:{...transfer,id:"b",event:"Event B",date:"2027-01-11"},choices};
+const storage=new Map();
+const fakeStore={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+const save=(k,v)=>fakeStore.setItem(k,JSON.stringify(v));
+save(SWEEP_STORAGE,{latest:snapA.transfer,history:[snapA,snapAOld,snapB]});
+save(PREP_DRAFT_STORAGE,{importedId:"a-old",plan:{orders:{"1":42}}});
+save(ORDER_DRAFT_STORAGE,{importedId:"",orders:{"r-a":2}});
+save("unrelated-stadiumops-tool",{history:[1,2,3]});
+assert.deepEqual(deleteSweepData(report.eventKey,fakeStore),[snapB]);
+assert.deepEqual(readSweepHistory(fakeStore),[snapB]);
+assert.equal(JSON.parse(fakeStore.getItem(SWEEP_STORAGE)).latest.id,"b");
+assert.equal(fakeStore.getItem(PREP_DRAFT_STORAGE),null);
+assert.equal(JSON.parse(fakeStore.getItem(ORDER_DRAFT_STORAGE)).orders["r-a"],2);
+const marker=fakeStore.getItem(SWEEP_RESET_STORAGE);assert(marker);
+save(PREP_DRAFT_STORAGE,{importedId:"",plan:{orders:{"1":5}}});
+save(ORDER_DRAFT_STORAGE,{importedId:"old-pruned-id",orders:{"r-a":9}});
+assert.deepEqual(deleteSweepData(null,fakeStore),[]);
+assert.equal(fakeStore.getItem(SWEEP_STORAGE),null);
+assert.equal(fakeStore.getItem(ORDER_DRAFT_STORAGE),null);
+assert.equal(JSON.parse(fakeStore.getItem(PREP_DRAFT_STORAGE)).plan.orders["1"],5);
+assert.notEqual(fakeStore.getItem(SWEEP_RESET_STORAGE),marker);
+assert.deepEqual(JSON.parse(fakeStore.getItem("unrelated-stadiumops-tool")).history,[1,2,3]);
+save(SWEEP_STORAGE,{latest:snapA.transfer,history:[snapA,snapB]});
+save(PREP_DRAFT_STORAGE,{importedId:"a",plan:{orders:{"1":24}}});
+assert.deepEqual(deleteSweepData(snapB.report.eventKey,fakeStore),[snapA]);
+assert.equal(JSON.parse(fakeStore.getItem(PREP_DRAFT_STORAGE)).importedId,"a");
+const before=fakeStore.getItem(SWEEP_STORAGE);
+const failingStore={...fakeStore,setItem(k,v){if(k===SWEEP_RESET_STORAGE)throw Error("Failed");fakeStore.setItem(k,v);}};
+assert.throws(()=>deleteSweepData(null,failingStore),/Failed/);
+assert.equal(fakeStore.getItem(SWEEP_STORAGE),before);
+assert.equal(JSON.parse(fakeStore.getItem(PREP_DRAFT_STORAGE)).importedId,"a");
+global.localStorage=fakeStore;
+const listeners=new Map();let reloads=0;
+global.window={location:{reload:()=>reloads++},addEventListener:(k,h)=>listeners.set(k,h),removeEventListener:k=>listeners.delete(k)};
+const stop=watchSweepReset();
+listeners.get("storage")({key:"unrelated",newValue:"test"});assert.equal(reloads,0);
+deleteSweepData(null,fakeStore);listeners.get("pageshow")({persisted:true});assert.equal(reloads,1);
+listeners.get("storage")({key:SWEEP_RESET_STORAGE,newValue:fakeStore.getItem(SWEEP_RESET_STORAGE)});assert.equal(reloads,2);
+stop();assert.equal(listeners.size,0);
+console.log("Event planner parser, mapping, comparison, transfer, session, deletion and reset tests passed.");

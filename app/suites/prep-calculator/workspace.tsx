@@ -2,9 +2,9 @@
 import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {LockKeyhole,UnlockKeyhole,Search,X,Printer,Download,ClipboardCheck,ChevronRight,ChevronDown,AlertCircle,CheckCircle2,Snowflake,Flame,Utensils,CakeSlice,ArrowDown,BookOpen,ExternalLink} from "lucide-react";
 import {calculate,csvText,nachoWarning,normalizePlan,rowSignature,TABS,TAB_NAMES,validQty,type Plan,type PrepData,type PrepRow,type Tab,type Completion} from "./model";
-import {readTransfer,type SweepTransfer} from "../event-planner/transfer";
+import {readTransfer,watchSweepReset,PREP_DRAFT_STORAGE,type SweepTransfer} from "../event-planner/transfer";
 import s from "./prep.module.css";
-const API="/api/suites/prep-calculator/auth",PATH="/suites/prep-calculator",STORAGE="stadiumops-suites-prep-draft-v1";
+const API="/api/suites/prep-calculator/auth",PATH="/suites/prep-calculator",STORAGE=PREP_DRAFT_STORAGE;
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const empty:Plan={event:"",date:"",buffer:0,orders:{}};
 const icons={cold:Snowflake,hot:Flame,condiments:Utensils,dessert:CakeSlice};
@@ -25,6 +25,7 @@ function Notes({title,children}:{title:string;children:React.ReactNode}){return 
 export function PrepWorkspace({data}:{data:PrepData}){
  const [plan,setPlan]=useState<Plan>(empty),[report,setReport]=useState<Plan|null>(null),[query,setQuery]=useState(""),[selectedOnly,setSelectedOnly]=useState(false),[active,setActive]=useState<Tab>("cold"),[showZero,setShowZero]=useState(false),[completion,setCompletion]=useState<Record<string,Completion>>({}),[restored,setRestored]=useState(false),[saveStatus,setSaveStatus]=useState(""),[message,setMessage]=useState(""),[locking,setLocking]=useState(false),[lockError,setLockError]=useState("");
  const resultRef=useRef<HTMLElement>(null),jumpRef=useRef(false);
+ useEffect(()=>watchSweepReset(),[]);
  const [importedId,setImportedId]=useState(""),[importInfo,setImportInfo]=useState<SweepTransfer|null>(null);
  useEffect(()=>{
   try{const raw=localStorage.getItem(STORAGE),d=raw?JSON.parse(raw):{};if(raw){setPlan(normalizePlan(d.plan));if(d.report)setReport(normalizePlan(d.report));if(TABS.includes(d.active))setActive(d.active);setShowZero(Boolean(d.showZero));

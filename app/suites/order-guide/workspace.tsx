@@ -2,7 +2,7 @@
 import {useState,useMemo,useEffect,useRef,type FormEvent} from "react";
 import {LockKeyhole,UnlockKeyhole,BookOpen,ChevronRight,ChevronDown,Search,X,ArrowLeft,Printer,ExternalLink,CookingPot,Utensils,Salad,CakeSlice,ShieldCheck,CheckCircle2,AlertCircle} from "lucide-react";
 import {combined,single,kitchen,validQty,match,nachoWarning,csvText,componentScale,type Guide,type Orders,type MenuItem,type Purchase} from "./model";
-import {readTransfer,type SweepTransfer} from "../event-planner/transfer";
+import {readTransfer,watchSweepReset,ORDER_DRAFT_STORAGE,type SweepTransfer} from "../event-planner/transfer";
 import s from "./order.module.css";
 const API="/api/suites/order-guide";
 async function auth(action:string,pin?:string){
@@ -30,7 +30,7 @@ export function ImportGuide(){
  }
  return <section className={s.panel}><h2>Install Protected Order Guide</h2><p>One-time installation of the approved 66-item reference catalog.</p><form onSubmit={submit} className={s.form}><label htmlFor="guide-import">Approved Migration File</label><input id="guide-import" type="file" accept=".json,application/json" onChange={e=>setFile(e.target.files?.[0]||null)} required/>{error&&<p role="alert" className={s.error}>{error}</p>}<button className={s.primary} disabled={busy||!file}>{busy?"Installing…":"Install Order Guide"}</button></form></section>;
 }
-const STORAGE="stadiumops-suites-order-guide-draft-v1";
+const STORAGE=ORDER_DRAFT_STORAGE;
 const SOURCE="https://northwest-suites-ordering.aknightwilliams.chatgpt.site/";
 const BUFFER=[0,5,10];
 function download(rows:(string|number)[][],name:string){const blob=new Blob([csvText(rows)],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name.replace(/[^a-z0-9_-]/gi,"-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -52,6 +52,7 @@ function EventGuide({data}:{data:Guide}){
  const [orders,setOrders]=useState<Orders>({}),[event,setEvent]=useState(""),[buffer,setBuffer]=useState(0),[ready,setReady]=useState(false),[query,setQuery]=useState(""),[selectedOnly,setSelectedOnly]=useState(false),[report,setReport]=useState<{orders:Orders;event:string;buffer:number;rows:Purchase[]}|null>(null),[changed,setChanged]=useState(false),[buyQuery,setBuyQuery]=useState(""),[warning,setWarning]=useState("");
  const reportRef=useRef<HTMLDivElement>(null);
  const [importedId,setImportedId]=useState(""),[importInfo,setImportInfo]=useState<SweepTransfer|null>(null);
+ useEffect(()=>watchSweepReset(),[]);
  useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem(STORAGE)||"{}"),incoming=readTransfer(),oldId=typeof stored.importedId==="string"?stored.importedId:"",fresh=!!incoming&&incoming.id!==oldId;
   const source=fresh?incoming!.orderOrders:stored.orders, nextOrders=Object.fromEntries(data.items.map(i=>[i.id,validQty(source?.[i.id])])),nextEvent=fresh?incoming!.event:typeof stored.event==="string"?stored.event.slice(0,200):"",nextBuffer=fresh?incoming!.buffer:BUFFER.includes(stored.buffer)?stored.buffer:0;
   setOrders(nextOrders);setEvent(nextEvent);setBuffer(nextBuffer);setImportedId(fresh?incoming!.id:oldId);setImportInfo(incoming);
