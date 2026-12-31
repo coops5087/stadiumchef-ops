@@ -1,8 +1,9 @@
 "use client";
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowLeft,Building2,Camera,Check,CheckCircle2,ChevronDown,ChevronRight,ClipboardList,Clock3,Download,FileText,Folder,Globe2,ImagePlus,LockKeyhole,Mail,MapPin,Plus,Search,Send,UtensilsCrossed,UserRound,X,Pencil,RefreshCw} from "lucide-react";
+import {ArrowLeft,Building2,Camera,Check,CheckCircle2,ClipboardCheck,ChevronDown,ChevronRight,ClipboardList,Clock3,Download,FileText,Folder,Globe2,ImagePlus,LockKeyhole,Mail,MapPin,Plus,Search,Send,UtensilsCrossed,UserRound,X,Pencil,RefreshCw} from "lucide-react";
 import {ACTIVE_ACCOUNT,REGIONAL_ACCOUNTS,REGIONAL_API,MAX_TASTINGS,regionalDate,regionalStamp,regionalPhotoUrl,visitRef,type Tasting,type Visit,type VisitSummary} from "../regional-types";
 import {preparePhoto} from "./prepare-photo";
+import {accountId,ipoePath} from "../ipoe-model";
 import s from "./regional.module.css";
 type Screen="accounts"|"account"|"visits"|"new"|"visit";
 type Summary=Omit<VisitSummary,"search">;
@@ -50,9 +51,10 @@ function ReportActions({visit}:{visit:Visit}){
   {error&&<p className={s.error} role="alert">{error}</p>}
  </section>;
 }
-export default function RegionalWorkspace(){
- const [selectedAccount,setSelectedAccount]=useState<(typeof REGIONAL_ACCOUNTS)[number]>(REGIONAL_ACCOUNTS[0]);
- const [screen,setScreen]=useState<Screen>("accounts"),[visit,setVisit]=useState<Visit|null>(null),[list,setList]=useState<Summary[]>([]),[cursor,setCursor]=useState<string|null>(null);
+export default function RegionalWorkspace({initialAccount}:{initialAccount?:string}){
+ const startingAccount=REGIONAL_ACCOUNTS.find(a=>a.id===initialAccount);
+ const [selectedAccount,setSelectedAccount]=useState<(typeof REGIONAL_ACCOUNTS)[number]>(startingAccount||REGIONAL_ACCOUNTS[0]);
+ const [screen,setScreen]=useState<Screen>(startingAccount?"account":"accounts"),[visit,setVisit]=useState<Visit|null>(null),[list,setList]=useState<Summary[]>([]),[cursor,setCursor]=useState<string|null>(null);
  const [query,setQuery]=useState(""),[activeQuery,setActiveQuery]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [title,setTitle]=useState(""),[lead,setLead]=useState(""),[item,setItem]=useState(emptyItem),[photo,setPhoto]=useState<File|null>(null),[preview,setPreview]=useState(""),[removePhoto,setRemovePhoto]=useState(false),[preparing,setPreparing]=useState(false),[dropdown,setDropdown]=useState(false),[confirm,setConfirm]=useState(false);
  const [historyFoods,setHistoryFoods]=useState<string[]>([]);
@@ -143,7 +145,7 @@ export default function RegionalWorkspace(){
   {screen==="accounts"&&<section className={s.section}>
    <h2 className={s.sectionTitle}>Accounts</h2><div className={s.accountGrid}>{REGIONAL_ACCOUNTS.map(a=><button key={a.id} className={s.accountCard} onClick={()=>{setSelectedAccount(a);go("account");}} data-enabled={a.enabled}><span className={s.accountIcon}><Folder size={25}/></span><span><strong>{a.name}</strong><small>{a.enabled?"Open Account":"Coming Soon"}</small></span><ChevronRight size={20}/></button>)}</div>
   </section>}
-  {screen==="account"&&<section className={s.section}><h2 className={s.sectionTitle}>Leadership Tools</h2>{selectedAccount.enabled?<button className={s.featureCard} onClick={openVisits}><span className={s.featureIcon}><UtensilsCrossed size={30}/></span><span><strong>Taste of Game Day</strong><small>Document Tastings &amp; Share Visit Reports</small></span><ChevronRight size={22}/></button>:<p className={s.empty}>Leadership tools for this account are coming soon.</p>}</section>}
+  {screen==="account"&&<section className={s.section}><h2 className={s.sectionTitle}>Leadership Tools</h2>{selectedAccount.enabled&&<button className={s.featureCard} onClick={openVisits}><span className={s.featureIcon}><UtensilsCrossed size={30}/></span><span><strong>Taste of Game Day</strong><small>Document Tastings &amp; Share Visit Reports</small></span><ChevronRight size={22}/></button>}{accountId(selectedAccount.id)&&<a className={s.featureCard} href={ipoePath(selectedAccount.id)} style={{textDecoration:"none"}}><span className={s.featureIcon}><ClipboardCheck size={30}/></span><span><strong>I.P.O.E.</strong><small>Culinary Audit &amp; Corrective Action Plan</small></span><ChevronRight size={22}/></a>}{!selectedAccount.enabled&&!accountId(selectedAccount.id)&&<p className={s.empty}>Leadership tools for this account are coming soon.</p>}</section>}
   {screen==="visits"&&<section className={s.section}>
    <button className={s.primary} disabled={busy} onClick={()=>{setTitle("");setLead("");newId.current="";go("new");}}><Plus size={21}/> Start New Visit</button>
    <div className={s.historyHeader}><h2 className={s.sectionTitle}>Visit History</h2><button className={s.iconButton} aria-label="Refresh visit history" disabled={busy} onClick={()=>loadVisits(activeQuery,false)}><RefreshCw size={19}/></button></div>
