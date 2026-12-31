@@ -5,6 +5,7 @@ import { ArrowLeft, Bell, CheckCircle2, RefreshCw } from "lucide-react";
 import styles from "./builds.module.css";
 
 type MenuItem = { id: string; name: string; readyAt: string | null; quantity: number | null };
+type BuildEvent = { id: string; name: string; date: string };
 type Mode = "loading" | "install" | "unsupported" | "denied" | "ready" | "registered" | "error";
 
 async function request<T>(action: string, body?: unknown): Promise<T> {
@@ -31,6 +32,7 @@ function installedOnIOS() {
 
 export default function GameDayBuilds() {
   const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [event, setEvent] = useState<BuildEvent | null>(null);
   const [synced, setSynced] = useState("");
   const [menuError, setMenuError] = useState("");
   const [mode, setMode] = useState<Mode>("loading");
@@ -47,9 +49,10 @@ export default function GameDayBuilds() {
     if (refreshInFlight.current) return;
     refreshInFlight.current = true;
     try {
-      const j = await request<{ menu: MenuItem[] }>("state");
+      const j = await request<{ menu: MenuItem[]; event: BuildEvent | null }>("state");
       if (!alive.current) return;
       setMenu(j.menu);
+      setEvent(j.event ?? null);
       setSynced(new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }) + " ET");
       setMenuError("");
     } catch {
@@ -148,6 +151,11 @@ export default function GameDayBuilds() {
       <div className={styles.brand}>STADIUM <strong>OPS</strong></div>
       <a className="back-button persistent-back" href="/?section=suites"><ArrowLeft size={18} aria-hidden="true"/> Back</a>
       <h1 className={styles.title}>Game Day Builds</h1>
+      <section className={styles.panel} aria-label="Current event">
+        <div className={styles.flex}><h2>Game Day Event</h2><span className={styles.status + (event ? " " + styles.on : "")}>{event ? "Live" : synced ? "No Active Event" : "Connecting…"}</span></div>
+        {event ? <><h3 className={styles.eventName}>{event.name}</h3><p className={styles.instructions}>{new Date(event.date + "T12:00:00Z").toLocaleDateString("en-US", {timeZone:"America/New_York",weekday:"long",month:"long",day:"numeric",year:"numeric"})}</p></> :
+          <p className={styles.instructions}>{menuError || (synced ? "Waiting for the chef to open the next event. Phone notifications remain available." : "Checking the current event…")}</p>}
+      </section>
       <section className={styles.panel} aria-labelledby="notification-title">
         <div className={styles.flex}>
           <h2 id="notification-title"><Bell size={19} aria-hidden="true" style={{verticalAlign:"middle",marginRight:7}}/>Phone notifications</h2>
@@ -185,7 +193,7 @@ export default function GameDayBuilds() {
         {notice && <p className={styles.notice} role="status">{notice}</p>}
         {mode !== "registered" && <a className={styles.standalone} href="/api/hub/launch/food-team" rel="noreferrer">Already receiving alerts? Open the original Food Ready app.</a>}
       </section>
-      <section className={styles.panel + " " + styles.summary}>
+      {event && <><section className={styles.panel + " " + styles.summary}>
         <div className={styles.flex}><h2>Menu status</h2><span className={styles.count}>{readyCount} / {menu.length || "—"} ready</span></div>
         <div className={styles.progress} aria-hidden="true"><span style={{width: menu.length ? (readyCount / menu.length * 100) + "%" : "0%"}}/></div>
         <div className={styles.flex}><span className={styles.sync}>{menuError || (synced ? "Synced " + synced + " · Auto updates" : "Connecting…")}</span><button className={styles.secondary} onClick={refresh}><RefreshCw size={15} aria-hidden="true" style={{verticalAlign:"middle",marginRight:5}}/>Refresh</button></div>
@@ -198,7 +206,8 @@ export default function GameDayBuilds() {
             <span className={styles.status}>{ready ? "✓ Ready" + (item.quantity != null ? " · Qty " + item.quantity : "") : "Preparing"}</span>
           </article>;
         })}
-      </div>
+      </div></>}
+      {!event && <button className={styles.secondary} onClick={refresh}><RefreshCw size={15} aria-hidden="true" style={{verticalAlign:"middle",marginRight:5}}/>Refresh Event</button>}
     </main>
   );
 }

@@ -44,7 +44,9 @@ async function forward(action: string, method: "GET" | "POST", body?: string) {
     }
     if (action === "state") {
       if (!Array.isArray(result.menu)) return unavailable();
-      return reply({ menu: result.menu.map(({ id, name, readyAt, quantity }: { id: string; name: string; readyAt: string | null; quantity: number | null }) => ({ id, name, readyAt, quantity })) });
+      const current = result.event;
+      const event = current && typeof current.id === "string" && typeof current.name === "string" && typeof current.date === "string" ? { id: current.id, name: current.name, date: current.date } : null;
+      return reply({ event, menu: result.menu.map(({ id, name, readyAt, quantity }: { id: string; name: string; readyAt: string | null; quantity: number | null }) => ({ id, name, readyAt, quantity })) });
     }
     if (action === "push-config") {
       if (typeof result.publicKey !== "string" || !/^[A-Za-z0-9_-]{87}$/.test(result.publicKey)) return unavailable();
