@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
     "/api/one-sheet/owner": pdfRuntime,
     "/api/document-preview/**": pdfRuntime,
     "/api/staffing-grids": pdfRuntime,
+    "/api/suites/event-planner/parse": pdfRuntime,
     "/cost-a-menu/[[...part]]": ["./app/cost-a-menu/_module/**/*"]
   }
 };

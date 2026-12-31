@@ -2,6 +2,7 @@
 import {useState,useMemo,useEffect,useRef,type FormEvent} from "react";
 import {LockKeyhole,UnlockKeyhole,BookOpen,ChevronRight,ChevronDown,Search,X,ArrowLeft,Printer,ExternalLink,CookingPot,Utensils,Salad,CakeSlice,ShieldCheck,CheckCircle2,AlertCircle} from "lucide-react";
 import {combined,single,kitchen,validQty,match,nachoWarning,csvText,componentScale,type Guide,type Orders,type MenuItem,type Purchase} from "./model";
+import {readTransfer,type SweepTransfer} from "../event-planner/transfer";
 import s from "./order.module.css";
 const API="/api/suites/order-guide";
 async function auth(action:string,pin?:string){
@@ -35,7 +36,7 @@ const BUFFER=[0,5,10];
 function download(rows:(string|number)[][],name:string){const blob=new Blob([csvText(rows)],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name.replace(/[^a-z0-9_-]/gi,"-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function BufferSelect({value,onChange}:{value:number;onChange:(n:number)=>void}){return <label>Extra Production<select value={value} onChange={e=>onChange(Number(e.target.value))}>{BUFFER.map(n=><option key={n} value={n}>{n?n+"%":"None"}</option>)}</select></label>}
 function SearchField({id,value,setValue,placeholder}:{id:string;value:string;setValue:(s:string)=>void;placeholder:string}){return <div className={s.search}><Search size={20}/><input id={id} type="search" value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder} aria-label={placeholder}/>{value&&<button onClick={()=>setValue("")} type="button" aria-label="Clear Search"><X size={19}/></button>}</div>}
-function Actions({printName,downloadName,onDownload}:{printName:string;downloadName:string;onDownload:()=>void}){return <div className={s.actions}><button className={s.secondary} onClick={()=>window.print()}><Printer size={18}/>{printName}</button><button className={s.secondary} onClick={onDownload}><FileDownload/>{downloadName}</button></div>}
+function Actions({printName,downloadName,onDownload,disabled=false}:{printName:string;downloadName:string;onDownload:()=>void;disabled?:boolean}){return <div className={s.actions}><button className={s.secondary} disabled={disabled} onClick={()=>window.print()}><Printer size={18}/>{printName}</button><button className={s.secondary} disabled={disabled} onClick={onDownload}><FileDownload/>{downloadName}</button></div>}
 function FileDownload(){return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>}
 function Notes({title,children}:{title:string;children:React.ReactNode}){return <details className={s.notes}><summary>{title}<ChevronDown size={18}/></summary><div className={s.notesBody}>{children}</div></details>}
 export function OrderGuide({data}:{data:Guide}){
@@ -50,8 +51,13 @@ export function OrderGuide({data}:{data:Guide}){
 function EventGuide({data}:{data:Guide}){
  const [orders,setOrders]=useState<Orders>({}),[event,setEvent]=useState(""),[buffer,setBuffer]=useState(0),[ready,setReady]=useState(false),[query,setQuery]=useState(""),[selectedOnly,setSelectedOnly]=useState(false),[report,setReport]=useState<{orders:Orders;event:string;buffer:number;rows:Purchase[]}|null>(null),[changed,setChanged]=useState(false),[buyQuery,setBuyQuery]=useState(""),[warning,setWarning]=useState("");
  const reportRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{try{const s=JSON.parse(localStorage.getItem(STORAGE)||"{}");setEvent(typeof s.event==="string"?s.event.slice(0,200):"");setBuffer(BUFFER.includes(s.buffer)?s.buffer:0);setOrders(Object.fromEntries(data.items.map(i=>[i.id,validQty(s.orders?.[i.id])])))}catch{}setReady(true)},[data.items]);
- useEffect(()=>{if(ready)try{localStorage.setItem(STORAGE,JSON.stringify({orders,event,buffer}))}catch{}},[orders,event,buffer,ready]);
+ const [importedId,setImportedId]=useState(""),[importInfo,setImportInfo]=useState<SweepTransfer|null>(null);
+ useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem(STORAGE)||"{}"),incoming=readTransfer(),oldId=typeof stored.importedId==="string"?stored.importedId:"",fresh=!!incoming&&incoming.id!==oldId;
+  const source=fresh?incoming!.orderOrders:stored.orders, nextOrders=Object.fromEntries(data.items.map(i=>[i.id,validQty(source?.[i.id])])),nextEvent=fresh?incoming!.event:typeof stored.event==="string"?stored.event.slice(0,200):"",nextBuffer=fresh?incoming!.buffer:BUFFER.includes(stored.buffer)?stored.buffer:0;
+  setOrders(nextOrders);setEvent(nextEvent);setBuffer(nextBuffer);setImportedId(fresh?incoming!.id:oldId);setImportInfo(incoming);
+  if((fresh||stored.generated)&&Object.values(nextOrders).some(q=>q>0)){const w=nachoWarning(data.items,nextOrders);if(!w){setReport({orders:nextOrders,event:nextEvent,buffer:nextBuffer,rows:combined(data,nextOrders,nextBuffer)});setChanged(false);if(fresh)requestAnimationFrame(()=>reportRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));}else setWarning(w);}
+ }catch{}setReady(true)},[data]);
+ useEffect(()=>{if(ready)try{localStorage.setItem(STORAGE,JSON.stringify({orders,event,buffer,importedId,generated:!!report&&!changed}))}catch{}},[orders,event,buffer,ready,importedId,report,changed]);
  const selection=data.items.filter(i=>validQty(orders[i.id])>0),total=selection.reduce((n,i)=>n+validQty(orders[i.id]),0);
  const visible=data.items.filter(i=>match(i.name,query)&&(!selectedOnly||validQty(orders[i.id])>0));
  function edit(id:string,value:string){setOrders(o=>({...o,[id]:validQty(value)}));setChanged(true);setWarning("")}
@@ -59,6 +65,7 @@ function EventGuide({data}:{data:Guide}){
  function generate(){const w=nachoWarning(data.items,orders);if(w){setWarning(w);return;}if(!total){setWarning("Enter at least one suite order.");return;}setReport({orders:{...orders},event:event.trim(),buffer,rows:combined(data,orders,buffer)});setChanged(false);setWarning("");setBuyQuery("");requestAnimationFrame(()=>reportRef.current?.scrollIntoView({behavior:"smooth",block:"start"}))}
  function exportReport(){if(!report)return;download([["Event",report.event||"Event Order Guide"],["People per suite order",10],["Extra production %",report.buffer],["Menu item","Orders"],...data.items.filter(i=>report.orders[i.id]>0).map(i=>[i.name,report.orders[i.id]]),[],["Category","Ingredient","Buy","Pack size","Kitchen amount","Exact quantity and unit","Menu items","Status"],...report.rows.map(r=>[r.category,r.name,r.buy,r.pack,amounts(r),exact(r),r.used.join("; "),r.status])],report.event||"suites-combined-order-guide")}
  return <><div className={s.noPrint}>
+ {importInfo&&<div className={s.reference}><strong>Latest Event Planner Sweep</strong><span>{importInfo.event}</span><small>{importInfo.manualCount} Manual / Partial Items · {importInfo.componentCount} Component Rows. Review excluded quantities and kitchen notes separately.</small><a href="/suites/event-planner">Open Event Planner <ChevronRight size={15}/></a></div>}
  <section className={s.setup}><div className={s.fieldGrid}><label>Event Name<input maxLength={200} value={event} onChange={e=>{setEvent(e.target.value);setChanged(true)}} placeholder="Enter Event Name"/></label><BufferSelect value={buffer} onChange={n=>{setBuffer(n);setChanged(true)}}/></div>
  <div className={s.totals}><div><strong>{selection.length}</strong><span>Menu Items</span></div><div><strong>{total}</strong><span>Suite Orders</span></div><div><strong>{buffer}%</strong><span>Extra Production</span></div></div>
  <Notes title="How To Enter Nacho Orders"><p>Enter all nacho orders in Loaded Nacho Bar — Base, including upgrades. Then enter only the additional protein orders in the barbacoa and chicken tinga rows. Chili stays included.</p><p>Example: 20 nacho bars, 5 with barbacoa = 20 base + 5 barbacoa add-ons. Do not enter separate chili or cheese component totals again.</p></Notes>
@@ -70,7 +77,7 @@ function EventGuide({data}:{data:Guide}){
  </section></div>
  {report&&<div ref={reportRef} className={s.report}><section className={s.setup}><h2>{report.event||"Combined Order Guide"}</h2><p className={s.reportMeta}>{data.items.filter(i=>report.orders[i.id]>0).length} menu items · {Object.values(report.orders).reduce((a,b)=>a+b,0)} total menu orders · {report.buffer}% extra production</p>{changed&&<p className={s.notice}>Draft has changed. Generate the combined guide again for updated results.</p>}
  <Notes title="Menu Orders">{data.items.filter(i=>report.orders[i.id]>0).map(i=><div className={s.line} key={i.id}><span>{i.name}</span><strong>{report.orders[i.id]}</strong></div>)}</Notes>
- <Actions printName="Print Combined Guide" downloadName="Download CSV" onDownload={exportReport}/>
+ <Actions printName="Print Combined Guide" downloadName="Download CSV" onDownload={exportReport} disabled={changed}/>
  </section><div className={s.sectionTop}><h2>What To Buy</h2><span>{report.rows.filter(r=>r.status==="ready").length} calculated</span></div><p className={s.notice}>{report.rows.filter(r=>r.status!=="ready").length} items require review. Working yields are estimates; do not send unverified purchasing quantities.</p><div className={s.noPrint}><SearchField id="purchase-search" value={buyQuery} setValue={setBuyQuery} placeholder="Find A Purchasing Item"/></div>
  <PurchaseList rows={report.rows} query={buyQuery}/><Notes title="Working Conversion Assumptions">{report.rows.filter(r=>r.assumption).map(r=><p key={r.name}><strong>{r.name}:</strong> {r.assumption}</p>)}{!report.rows.some(r=>r.assumption)&&<p>No working conversion assumptions for the selected items.</p>}</Notes>
  <Notes title="Recipe Notes For This Order">{data.items.filter(i=>report.orders[i.id]>0).map(i=><div key={i.id}><h3>{i.name}</h3>{i.details.filter(d=>!d.rows.length&&d.text).map(d=><p key={d.name}>{d.text}</p>)}</div>)}</Notes>

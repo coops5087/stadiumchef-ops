@@ -7,6 +7,7 @@ export const FEATURES = {
   "clubs-builder": ["Clubs Production Tools", "Clubs"], "hot-box": ["Suites Hot Box Tracker", "Suites"],
   "game-day-builds": ["Game Day Builds", "Suites"], "suites-menu-builds": ["Suites Menu Builds", "Suites"],
   "suite-menu-allergens": ["Suite Menu Allergens", "Suites"],
+  "suites-event-planner": ["Suites Event Planner", "Suites"],
   "suites-prep-calculator": ["Suites Prep Calculator", "Suites"],
   "suites-order-guide": ["Suites Order Guide", "Suites"],
   "suites-recipe-library": ["Recipe Library", "Suites"],

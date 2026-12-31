@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {LockKeyhole,UnlockKeyhole,Search,X,Printer,Download,ClipboardCheck,ChevronRight,ChevronDown,AlertCircle,CheckCircle2,Snowflake,Flame,Utensils,CakeSlice,ArrowDown,BookOpen,ExternalLink} from "lucide-react";
 import {calculate,csvText,nachoWarning,normalizePlan,rowSignature,TABS,TAB_NAMES,validQty,type Plan,type PrepData,type PrepRow,type Tab,type Completion} from "./model";
+import {readTransfer,type SweepTransfer} from "../event-planner/transfer";
 import s from "./prep.module.css";
 const API="/api/suites/prep-calculator/auth",PATH="/suites/prep-calculator",STORAGE="stadiumops-suites-prep-draft-v1";
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -24,12 +25,13 @@ function Notes({title,children}:{title:string;children:React.ReactNode}){return 
 export function PrepWorkspace({data}:{data:PrepData}){
  const [plan,setPlan]=useState<Plan>(empty),[report,setReport]=useState<Plan|null>(null),[query,setQuery]=useState(""),[selectedOnly,setSelectedOnly]=useState(false),[active,setActive]=useState<Tab>("cold"),[showZero,setShowZero]=useState(false),[completion,setCompletion]=useState<Record<string,Completion>>({}),[restored,setRestored]=useState(false),[saveStatus,setSaveStatus]=useState(""),[message,setMessage]=useState(""),[locking,setLocking]=useState(false),[lockError,setLockError]=useState("");
  const resultRef=useRef<HTMLElement>(null),jumpRef=useRef(false);
+ const [importedId,setImportedId]=useState(""),[importInfo,setImportInfo]=useState<SweepTransfer|null>(null);
  useEffect(()=>{
-  try{const raw=localStorage.getItem(STORAGE);if(raw){const d=JSON.parse(raw);setPlan(normalizePlan(d.plan));if(d.report)setReport(normalizePlan(d.report));if(TABS.includes(d.active))setActive(d.active);setShowZero(Boolean(d.showZero));
+  try{const raw=localStorage.getItem(STORAGE),d=raw?JSON.parse(raw):{};if(raw){setPlan(normalizePlan(d.plan));if(d.report)setReport(normalizePlan(d.report));if(TABS.includes(d.active))setActive(d.active);setShowZero(Boolean(d.showZero));
    if(d.completion&&typeof d.completion==="object"){setCompletion(Object.fromEntries(Object.entries(d.completion).filter((entry):entry is [string,Completion]=>{const [k,v]=entry;return Boolean(data.rows.some(r=>r.id===k)&&v&&typeof v==="object"&&typeof (v as Completion).done==="boolean"&&typeof (v as Completion).signature==="string"&&typeof (v as Completion).date==="string"&&((v as Completion).date===""||/^\d{4}-\d{2}-\d{2}$/.test((v as Completion).date)))})))}
-  }}catch{}finally{setRestored(true)}
+  }const imported=readTransfer();const oldId=typeof d.importedId==="string"?d.importedId:"";setImportedId(oldId);if(imported){setImportInfo(imported);if(imported.id!==oldId){const next=normalizePlan({event:imported.event,date:imported.date,buffer:imported.buffer,orders:imported.prepOrders});setPlan(next);setReport(next);setActive("cold");setShowZero(false);setImportedId(imported.id);setMessage("Sweep Imported — Prep Sheets Generated");jumpRef.current=true;}}}catch{}finally{setRestored(true)}
  },[data]);
- useEffect(()=>{if(!restored)return;try{localStorage.setItem(STORAGE,JSON.stringify({plan,report,active,showZero,completion}));setSaveStatus("Saved On This Device")}catch{setSaveStatus("Device Storage Unavailable — Keep This Page Open")}},[restored,plan,report,active,showZero,completion]);
+ useEffect(()=>{if(!restored)return;try{localStorage.setItem(STORAGE,JSON.stringify({plan,report,active,showZero,completion,importedId}));setSaveStatus("Saved On This Device")}catch{setSaveStatus("Device Storage Unavailable — Keep This Page Open")}},[restored,plan,report,active,showZero,completion,importedId]);
  useEffect(()=>{if(report&&jumpRef.current){jumpRef.current=false;resultRef.current?.scrollIntoView({behavior:"smooth",block:"start"})}},[report]);
  const selected=data.items.filter(i=>validQty(plan.orders[i.id])>0);
  const ordersCount=selected.reduce((n,i)=>n+validQty(plan.orders[i.id]),0);
@@ -73,6 +75,7 @@ export function PrepWorkspace({data}:{data:PrepData}){
  <div className={s.statusBar}><span><LockKeyhole size={15}/> Management Access</span><button onClick={lock} disabled={locking}>{locking?"Locking…":"Lock Calculator"}</button></div>
  {lockError&&<p className={s.error} role="alert">{lockError}</p>}
  <div className={s.reference}><strong>Northwest Stadium · Protected Test Library</strong><span>66 Menu Items · 137 Prep Tasks</span><small>Planning ratios reconstructed from the original calculator's displayed quantities. Review working yields and package sizes before using for production.</small></div>
+ {importInfo&&<div className={s.reference}><strong>Latest Event Planner Sweep</strong><span>{importInfo.event}</span><small>{importInfo.manualCount} Manual / Partial Items · {importInfo.componentCount} Component Rows. Review excluded quantities and kitchen notes separately.</small><a className={s.sourceLink} href="/suites/event-planner">Open Event Planner <ChevronRight size={16}/></a></div>}
  <form className={s.planner} onSubmit={generate}>
  <section className={s.setup}>
   <div className={s.sectionTop}><h2>Plan The Event</h2><span>{saveStatus}</span></div>
