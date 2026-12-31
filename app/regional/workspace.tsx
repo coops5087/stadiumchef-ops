@@ -75,7 +75,7 @@ export default function RegionalWorkspace({initialAccount}:{initialAccount?:stri
   else window.location.assign("/");
  }
  async function lock(){
-  if(dirty&&!window.confirm("Lock Regional Section? Any unsaved tasting will be discarded."))return;
+  if(dirty&&!window.confirm("Lock Regional Leadership Corner? Any unsaved tasting will be discarded."))return;
   try{await api("/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});window.location.reload();}catch(e){setError(errorMessage(e));}
  }
  async function loadVisits(q=activeQuery,append=false){
@@ -136,11 +136,11 @@ export default function RegionalWorkspace({initialAccount}:{initialAccount?:stri
  }
  const suggestions=[...new Set([...historyFoods,...(visit?.items.map(i=>i.food)||[])])].filter(f=>!item.food||f.toLowerCase().includes(item.food.toLowerCase())).slice(0,8);
  const imagePreview=preview||(!removePhoto&&item.photo&&visit?regionalPhotoUrl(visit.id,item.id):"");
- const titleText=screen==="accounts"?"Regional Section":screen==="account"?selectedAccount.name:"Taste of Game Day";
- const subtitle=screen==="accounts"?"Regional Leadership":screen==="account"?"Account Tools":"Mercedes-Benz Stadium";
+ const titleText=screen==="accounts"?"Regional Leadership Corner":screen==="account"?selectedAccount.name:"Taste of Game Day";
+ const subtitle=screen==="accounts"?"Account Tools":screen==="account"?"Account Tools":"Mercedes-Benz Stadium";
  const Icon=screen==="accounts"?Globe2:screen==="account"?Building2:UtensilsCrossed;
  return <>
-  <nav className={s.toolbar}><button className={s.back} onClick={back} disabled={busy||preparing}><ArrowLeft size={18}/>{screen==="accounts"?"Back To Dashboard":screen==="account"?"Regional Section":screen==="visits"?"Account":screen==="new"?"Visit History":"Visits"}</button><button className={s.lockButton} onClick={lock} disabled={busy||preparing}><LockKeyhole size={16}/> Lock</button></nav>
+  <nav className={s.toolbar}><button className={s.back} onClick={back} disabled={busy||preparing}><ArrowLeft size={18}/>{screen==="accounts"?"Back To Dashboard":screen==="account"?"Regional Leadership Corner":screen==="visits"?"Account":screen==="new"?"Visit History":"Visits"}</button><button className={s.lockButton} onClick={lock} disabled={busy||preparing}><LockKeyhole size={16}/> Lock</button></nav>
   <header className={s.hero}><span className={s.heroIcon}><Icon size={30}/></span><div><h1>{titleText}</h1><p>{subtitle}</p></div></header>
   {screen==="accounts"&&<section className={s.section}>
    <h2 className={s.sectionTitle}>Accounts</h2><div className={s.accountGrid}>{REGIONAL_ACCOUNTS.map(a=><button key={a.id} className={s.accountCard} onClick={()=>{setSelectedAccount(a);go("account");}} data-enabled={a.enabled}><span className={s.accountIcon}><Folder size={25}/></span><span><strong>{a.name}</strong><small>{a.enabled?"Open Account":"Coming Soon"}</small></span><ChevronRight size={20}/></button>)}</div>

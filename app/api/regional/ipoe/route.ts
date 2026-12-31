@@ -13,7 +13,7 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 const authorized=(r:NextRequest)=>validRegionalSession(r.cookies.get(REGIONAL_AUTH_COOKIE)?.value);
 const denied=(e:unknown)=>e instanceof RegionalError?reply({error:e.message},e.status):reply({error:"I.P.O.E. storage is temporarily unavailable. Please retry."},503);
 export async function GET(request:NextRequest){
- if(!authorized(request))return reply({error:"Unlock Regional Section to continue."},401);
+ if(!authorized(request))return reply({error:"Unlock Regional Leadership Corner to continue."},401);
  const p=request.nextUrl.searchParams,account=p.get("account"),id=p.get("id"),cursor=p.get("cursor")||undefined,query=p.get("q")||"";
  if(!accountId(account))return reply({error:"Account unavailable."},404);
  if((cursor&&cursor.length>1024)||query.length>160)return reply({error:"Invalid search."},400);
@@ -23,7 +23,7 @@ export async function GET(request:NextRequest){
  }catch(e){return denied(e);}
 }
 export async function POST(request:NextRequest){
- if(!authorized(request))return reply({error:"Unlock Regional Section to continue."},401);
+ if(!authorized(request))return reply({error:"Unlock Regional Leadership Corner to continue."},401);
  if(!sameOrigin(request))return reply({error:"Open I.P.O.E. directly in StadiumOps."},403);
  if(Number(request.headers.get("content-length")||0)>MAX_REGIONAL_PHOTO+40000)return reply({error:"Request too large."},413);
  try{

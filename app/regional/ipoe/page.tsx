@@ -13,6 +13,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{account
  const query=(await searchParams).account,account=query===undefined?ACTIVE_ACCOUNT:query;
  const authorized=validRegionalSession((await cookies()).get(REGIONAL_AUTH_COOKIE)?.value);
  return <main className={s.shell}><div className={s.brand}><span>STADIUM <strong>OPS</strong></span></div>
-   {!authorized?<><a className={s.back} href="/regional"><ArrowLeft size={18}/> Regional Section</a><header className={s.hero}><span className={s.heroIcon}><ClipboardCheck size={30}/></span><div><h1>I.P.O.E.</h1><p>Regional Leadership</p></div></header><Unlock/></>:accountId(account)?<IpoeWorkspace account={account} name={accountName(account)} template={IPOE_TEMPLATE}/>:<><a className={s.back} href="/regional"><ArrowLeft size={18}/> Regional Section</a><p className={s.empty}>I.P.O.E. is not available for this account yet.</p></>}
+   {!authorized?<><a className={s.back} href="/regional"><ArrowLeft size={18}/> Regional Leadership Corner</a><header className={s.hero}><span className={s.heroIcon}><ClipboardCheck size={30}/></span><div><h1>I.P.O.E.</h1><p>Regional Leadership</p></div></header><Unlock/></>:accountId(account)?<IpoeWorkspace account={account} name={accountName(account)} template={IPOE_TEMPLATE}/>:<><a className={s.back} href="/regional"><ArrowLeft size={18}/> Regional Leadership Corner</a><p className={s.empty}>I.P.O.E. is not available for this account yet.</p></>}
  </main>;
 }

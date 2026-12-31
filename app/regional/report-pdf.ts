@@ -55,7 +55,7 @@ export async function buildVisitPdf(visit:Visit,onProgress?:(done:number,total:n
   let image:Awaited<ReturnType<typeof pdf.embedJpg>>|undefined;
   if(item.photo){
    const r=await fetch(regionalPhotoUrl(visit.id,item.id),{cache:"no-store"});
-   if(!r.ok)throw Error("A saved photo could not be loaded. Unlock Regional Section if needed and retry the report.");
+   if(!r.ok)throw Error("A saved photo could not be loaded. Unlock Regional Leadership Corner if needed and retry the report.");
    image=await pdf.embedJpg(await r.arrayBuffer());
   }
   const label=String(count+1).padStart(2,"0");

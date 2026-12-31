@@ -7,7 +7,7 @@ export const maxDuration=30;
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"};
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 export async function POST(request:NextRequest){
- if(!sameOrigin(request)||!request.headers.get("content-type")?.startsWith("application/json"))return reply({error:"Open Regional Section directly in StadiumOps."},403);
+ if(!sameOrigin(request)||!request.headers.get("content-type")?.startsWith("application/json"))return reply({error:"Open Regional Leadership Corner directly in StadiumOps."},403);
  if(Number(request.headers.get("content-length")||0)>1024)return reply({error:"Invalid request."},413);
  let body;try{const raw=await request.text();if(raw.length>1024)return reply({error:"Invalid request."},413);body=JSON.parse(raw);}catch{return reply({error:"Invalid request."},400);}
  const options={httpOnly:true,sameSite:"lax" as const,secure:request.nextUrl.protocol==="https:"||process.env.VERCEL==="1",path:"/"};
@@ -22,5 +22,5 @@ export async function POST(request:NextRequest){
   await releaseRegionalAttempt(reservation).catch(()=>{});
   const response=reply({ok:true});
   response.cookies.set(REGIONAL_AUTH_COOKIE,newRegionalSession(),{...options,maxAge:REGIONAL_AUTH_AGE});return response;
- }catch{return reply({error:"Unable to unlock Regional Section right now. Try again."},503);}
+ }catch{return reply({error:"Unable to unlock Regional Leadership Corner right now. Try again."},503);}
 }

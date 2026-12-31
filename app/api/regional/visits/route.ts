@@ -11,7 +11,7 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 const authorized=(r:NextRequest)=>validRegionalSession(r.cookies.get(REGIONAL_AUTH_COOKIE)?.value);
 const invalid=(e:unknown)=>e instanceof RegionalError?reply({error:e.message},e.status):reply({error:"Regional storage is temporarily unavailable. Please try again."},503);
 export async function GET(request:NextRequest){
- if(!authorized(request))return reply({error:"Unlock Regional Section to continue."},401);
+ if(!authorized(request))return reply({error:"Unlock Regional Leadership Corner to continue."},401);
  const p=request.nextUrl.searchParams,id=p.get("id");
  if(p.get("account")!==ACTIVE_ACCOUNT)return reply({error:"Account not available."},404);
  try{
@@ -22,8 +22,8 @@ export async function GET(request:NextRequest){
  }catch(e){return invalid(e);}
 }
 export async function POST(request:NextRequest){
- if(!authorized(request))return reply({error:"Unlock Regional Section to continue."},401);
- if(!sameOrigin(request))return reply({error:"Open Regional Section directly in StadiumOps."},403);
+ if(!authorized(request))return reply({error:"Unlock Regional Leadership Corner to continue."},401);
+ if(!sameOrigin(request))return reply({error:"Open Regional Leadership Corner directly in StadiumOps."},403);
  if(Number(request.headers.get("content-length")||0)>MAX_REGIONAL_PHOTO+40_000)return reply({error:"Photo is too large."},413);
  try{
   const type=request.headers.get("content-type")||"";
