@@ -44,9 +44,17 @@ export async function POST(request: NextRequest) {
     try { input = JSON.parse(String(form.get("events"))); }
     catch { return err("Confirm the event names and dates first."); }
     const events = validateEvents(input, inspected.pages);
-    const detected = validateEvents(inspected.events, inspected.pages);
     const exact = (rows: EventSheet[]) => rows.map(e => eventKey(e) + ":" + e.page).sort();
-    if (JSON.stringify(exact(events)) !== JSON.stringify(exact(detected))) return err("Event labels require owner review.", 422);
+    const blankScan = inspected.pages === 1 && inspected.events.length === 1 &&
+      !inspected.events[0].title && !inspected.events[0].date;
+    if (blankScan) {
+      // Only the scoped uploader can attest to a visually inspected, single-page scan.
+      if (form.get("verifiedScan") !== "1" || events.length !== 1 || events[0].page !== 1)
+        return err("Scanned event labels require visual review.", 422);
+    } else {
+      const detected = validateEvents(inspected.events, inspected.pages);
+      if (JSON.stringify(exact(events)) !== JSON.stringify(exact(detected))) return err("Event labels require owner review.", 422);
+    }
     if (new Set(events.map(eventKey)).size !== events.length) return err("Duplicate events require owner review.", 422);
     const today = todayAtlanta();
     if (!events.some(e => e.date >= today)) return err("Only past events were detected.", 422);
