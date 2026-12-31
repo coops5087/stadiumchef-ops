@@ -19,14 +19,14 @@ function number(n:number,step=.25){
 }
 const cups=(unit:string)=>({cups:1,cup:1,quarts:4,quart:4,gallons:16,gallon:16,gal:16,qt:4,tbsp:1/16,tsp:1/48,"fl oz":1/8}[unit.toLowerCase()]??null);
 function roundedUp(n:number){return Math.max(0,Math.ceil(n-1e-7));}
-function fmtVolume(n:number,preferred:string,forceWholeCups=false){
+function fmtVolume(n:number,forceWholeCups=false){
  if(forceWholeCups)return roundedUp(n)+" cups";
  if(n>=4-1e-8){
   const q=roundedUp(n/4);
   return q>=4?number(q/4)+" gallons":number(q)+" quarts";
  }
- if(preferred==="tsp"&&n<.0625)return number(n*48)+" tsp";
- if((preferred==="tsp"||preferred==="tbsp")&&n<.25)return number(n*16)+" tbsp";
+ if(n<.0625)return number(n*48)+" tsp";
+ if(n<.25)return number(n*16)+" tbsp";
  return number(n)+" cups";
 }
 export function canonicalQuantity(recipe:Recipe,quantity:number,unit:string){
@@ -57,7 +57,7 @@ function scaleAmount(base:string,high:string,m:number,recipe:Recipe,ingredient:s
  if(recipe.category==="Desserts")return Number(n.toFixed(3)).toLocaleString("en-US")+" "+unit;
  if(volume!==null){
   const quantity=n*volume;
-  return (h.about?"About ":"")+fmtVolume(quantity,b.unit,recipe.name==="Chicken Brine"&&ingredient.includes("kosher salt"));
+  return (h.about?"About ":"")+fmtVolume(quantity,recipe.name==="Chicken Brine"&&ingredient.includes("kosher salt"));
  }
  if(unit==="lb"||unit==="oz by weight"){
   const lb=unit==="lb"?n:n/16;
@@ -65,7 +65,7 @@ function scaleAmount(base:string,high:string,m:number,recipe:Recipe,ingredient:s
  }
  if(unit==="lb (rounded up)")return roundedUp(n)+" lb (rounded up)";
  if(unit==="loaf"||unit==="loaves"){const count=roundedUp(n);return count+" "+(count===1?"loaf":"loaves");}
- if(unit==="each"||unit==="pinch"||unit==="can")return number(n,1)+" "+unit;
+ if(unit==="each"||unit==="pinch"||unit==="can")return number(n>0?Math.max(1,Math.round(n)):0,1)+" "+unit;
  return number(n)+" "+unit;
 }
 export function calculate(recipe:Recipe,qty:number,unit:string):{rows:[string,string][];exact:boolean}{
