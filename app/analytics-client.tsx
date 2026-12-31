@@ -24,6 +24,7 @@ export function featureForPath(path:string):Feature|null{
   if(path==="/event-calendar")return "event-calendar";
   if(path==="/game-day-builds")return "game-day-builds";
   if(path==="/suites/menu-allergens")return "suite-menu-allergens";
+  if(path==="/suites/prep-calculator")return "suites-prep-calculator";
   if(path==="/suites/order-guide")return "suites-order-guide";
   if(path==="/suites/recipe-library")return "suites-recipe-library";
   if(path==="/suites-menu-builds")return "suites-menu-builds";
