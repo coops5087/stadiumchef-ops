@@ -78,6 +78,7 @@ export default function OpsLinks({ section, goBack }: {
             <a className="ops-access-tile" href="/suites-menu-builds"><div className="ops-tile-title"><h3>Open Menu Build Catalog</h3><ChevronRight size={23} aria-hidden="true" /></div></a>
           </CollapsibleToolGroup>
           <div className="ops-tool-group ops-group-hot-box"><a className="ops-tool-heading ops-disclosure-heading" href="/suites/menu-allergens" style={{textDecoration:"none",color:"inherit",borderBottom:0}}><span className="ops-tool-icon"><ShieldCheck size={25} strokeWidth={1.8} aria-hidden="true"/></span><span className="ops-disclosure-name">Suite Menu Allergens</span><ChevronRight size={23} strokeWidth={2.2} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/></a></div>
+          <div className="ops-tool-group ops-group-game-day"><a className="ops-tool-heading ops-disclosure-heading" href="/suites/recipe-library" style={{textDecoration:"none",color:"inherit",borderBottom:0}}><span className="ops-tool-icon"><BookOpen size={25} strokeWidth={1.8} aria-hidden="true"/></span><span className="ops-disclosure-name">Recipe Library</span><ChevronRight size={23} strokeWidth={2.2} style={{color:"var(--group-accent)",flexShrink:0}} aria-hidden="true"/></a></div>
         </>
       ) : (
         <>
