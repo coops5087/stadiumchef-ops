@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {ArrowLeft,ArrowUp,BookOpen,CalendarDays,Check,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard} from "lucide-react";
-import {examples,type Answer} from "./model";
+import {examples,localIntent,questionEventDate,type Answer} from "./model";
 import s from "./assistant.module.css";
 
 type RecognitionEvent={results:ArrayLike<ArrayLike<{transcript:string}>>};
@@ -32,9 +32,10 @@ async function request(payload:object,signal:AbortSignal){
 const failure=(e:unknown)=>e instanceof DOMException&&e.name==="AbortError"?"The search took too long. Please try again.":e instanceof TypeError?"Unable to connect. Check your connection and try again.":e instanceof Error?e.message:"Unable to connect. Please try again.";
 
 export default function Workspace({authenticated,today}:{authenticated:boolean;today:string}){
- const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[date,setDate]=useState(today),[dates,setDates]=useState<EventOption[]>([]),[dateOpen,setDateOpen]=useState(false),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[canSpeak,setCanSpeak]=useState(false);
+ const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[date,setDate]=useState<string|null>(null),[dates,setDates]=useState<EventOption[]>([]),[dateOpen,setDateOpen]=useState(false),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
  const recognizer=useRef<SpeechRecognizer|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|null>(null),answerRef=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),pinInput=useRef<HTMLInputElement>(null),operation=useRef<AbortController|null>(null),turnId=useRef(0),utteranceRef=useRef<SpeechSynthesisUtterance|null>(null),scrollToAnswer=useRef(false);
- const active=history[0],listening=micState!=="idle",selected=dates.find(d=>d.date===date);
+ const active=history[0],listening=micState!=="idle",staffingQuestion=localIntent(question).kind==="staffing";
+ const latest=dates[0],dateInQuestion=questionEventDate(question,today),latestMode=date===null&&staffingQuestion&&dateInQuestion===null,effectiveDate=dateInQuestion??date??(staffingQuestion?latest?.date??today:today),selected=dates.find(d=>d.date===effectiveDate);
  const stopVoice=useCallback(()=>{
   utteranceRef.current=null;
   if(typeof window!=="undefined")window.speechSynthesis?.cancel();
@@ -44,10 +45,9 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
  const cancelMic=useCallback(()=>{const r=recognizer.current;recognizer.current=null;clearTimers();if(r){r.onend=null;r.onresult=null;r.onerror=null;try{r.abort();}catch{}}},[clearTimers]);
  useEffect(()=>{
   setSpeech(!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition));
-  setCanSpeak("speechSynthesis" in window&&"SpeechSynthesisUtterance" in window);
   return()=>{cancelMic();operation.current?.abort();utteranceRef.current=null;window.speechSynthesis?.cancel();};
  },[cancelMic]);
- const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setQuestion("");setHistory([]);setHistoryOpen(false);setDateOpen(false);setDates([]);setDate(today);setPin("");setVoiceNote("");setError(message);},[cancelMic,stopVoice,today]);
+ const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setQuestion("");setHistory([]);setHistoryOpen(false);setDateOpen(false);setDates([]);setDate(null);setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
  useEffect(()=>{
   if(!unlocked)return;
   const controller=new AbortController();
@@ -97,21 +97,37 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
    if(recognizer.current===r)recordTimer.current=setTimeout(()=>{if(recognizer.current!==r)return;setMicState("finishing");try{r.stop();}catch{finish();return;}stopTimer.current=setTimeout(finish,1800);},20000);
   }catch{cancelMic();setMicState("idle");setVoiceNote("Voice recognition is unavailable. Use keyboard dictation instead.");}
  }
- function speak(turn:Turn){
-  if(!canSpeak)return;if(speaking===turn.id){stopVoice();return;}
-  stopVoice();const a=turn.answer;
-  const content=[a.title,a.message,...(a.sections||[]).flatMap(group=>[group.title,...group.lines.slice(0,15)])].join(". ").slice(0,1800);
+ function startSpeech(content:string,id:number|null){
+  if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
+   setAudioNotice("Spoken answers are not supported by this browser.");return false;
+  }
+  stopVoice();setAudioNotice("");
   const utterance=new SpeechSynthesisUtterance(content);utterance.lang="en-US";utterance.rate=.95;
-  utteranceRef.current=utterance;const done=()=>{if(utteranceRef.current===utterance){utteranceRef.current=null;setSpeaking(null);}};
-  utterance.onend=done;utterance.onerror=done;setSpeaking(turn.id);try{window.speechSynthesis.speak(utterance);}catch{done();}
+  utteranceRef.current=utterance;
+  const done=()=>{if(utteranceRef.current===utterance){utteranceRef.current=null;setSpeaking(null);}};
+  utterance.onend=done;utterance.onerror=e=>{if(utteranceRef.current!==utterance)return;done();if(e.error!=="canceled"&&e.error!=="interrupted")setAudioNotice("Audio could not play automatically. Tap Read Aloud on the answer to try again.");};
+  setSpeaking(id);try{window.speechSynthesis.speak(utterance);return true;}catch{done();setAudioNotice("Audio could not play. Tap Read Aloud to try again.");return false;}
+ }
+ function speak(turn:Turn){
+  if(speaking===turn.id){stopVoice();return;}
+  const a=turn.answer;
+  const content=[a.title,a.message,...(a.sections||[]).flatMap(group=>[group.title,...group.lines.slice(0,15)])].join(". ").slice(0,1800);
+  startSpeech(content,turn.id);
+ }
+ function toggleVoiceReplies(){
+  if(voiceReplies){stopVoice();setVoiceReplies(false);setAudioNotice("");return;}
+  // Start playback directly in the tap gesture, which helps unlock iOS audio.
+  if(startSpeech("Voice replies on.",null))setVoiceReplies(true);
  }
  function ask(e:FormEvent){e.preventDefault();const q=question.trim();if(recognizer.current||q.length<3||operation.current)return;
-  input.current?.blur();stopVoice();setVoiceNote("");setDateOpen(false);
-  void run(async signal=>{const data=await request({action:"ask",question:q,date},signal);if(!data.answer)throw Error("No answer was received. Please try again.");scrollToAnswer.current=true;const turn={id:++turnId.current,question:q,answer:data.answer};setHistory(previous=>[turn,...previous].slice(0,6));setQuestion("");setHistoryOpen(false);});
+  input.current?.blur();stopVoice();setVoiceNote("");setAudioNotice("");setDateOpen(false);
+  // A short spoken status is triggered by the Ask gesture itself for mobile Safari.
+  if(voiceReplies)startSpeech("Checking StadiumOps.",null);
+  void run(async signal=>{const data=await request({action:"ask",question:q,date:date??today,staffingDateMode:date===null?"latest":"selected"},signal);if(!data.answer)throw Error("No answer was received. Please try again.");scrollToAnswer.current=true;const turn={id:++turnId.current,question:q,answer:data.answer};setHistory(previous=>[turn,...previous].slice(0,6));setQuestion("");setHistoryOpen(false);if(voiceReplies)speak(turn);});
  }
  function pickQuestion(q:string){if(operation.current||recognizer.current)return;setQuestion(q);setError("");setVoiceNote("");input.current?.scrollIntoView({block:"nearest",behavior:"instant"});}
  function renderAnswer(turn:Turn){const a=turn.answer;return <article className={s.result} key={turn.id}>
-  <div className={s.resultTop}><span className={s.resultTag}><span className={s.resultMark}><Sparkles size={15}/></span> StadiumOps</span>{canSpeak&&<button type="button" className={s.textButton} onClick={()=>speak(turn)} aria-label={speaking===turn.id?"Stop reading answer":"Read answer aloud"}>{speaking===turn.id?<Square size={16}/>:<Volume2 size={18}/>}<span>{speaking===turn.id?"Stop":"Listen"}</span></button>}</div>
+  <div className={s.resultTop}><span className={s.resultTag}><span className={s.resultMark}><Sparkles size={15}/></span> StadiumOps</span><button type="button" className={s.readAnswer} onClick={()=>speak(turn)} disabled={busy||listening} aria-label={speaking===turn.id?"Stop reading answer":"Read answer aloud"}>{speaking===turn.id?<Square size={16}/>:<Volume2 size={18}/>}<span>{speaking===turn.id?"Stop":"Read Aloud"}</span></button></div>
   <div className={s.questionText}>{turn.question}</div>
   <h2>{a.title}</h2><p className={s.message}>{a.message}</p>
   {a.sections?.map((group,j)=><div className={s.group} key={j}><h3>{group.title}</h3>{group.lines.length?<ul>{group.lines.map((line,k)=><li key={k}>{line}</li>)}</ul>:<p>No matching records.</p>}</div>)}
@@ -135,11 +151,13 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
       {voiceNote&&<div className={s.voiceNote} role="status"><span>{voiceNote}</span><button type="button" onClick={dictate} disabled={busy}><Keyboard size={17}/> Dictate</button></div>}
       <form onSubmit={ask} className={s.form}>
        <label htmlFor="assistant-question">Your Question</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onChange={e=>setQuestion(e.target.value.slice(0,500))} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={busy} readOnly={listening}/>{question&&!busy&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{setQuestion("");setError("");}}><X size={16}/></button>}</div>
-       <div className={s.eventControl}><button className={s.eventButton} type="button" aria-expanded={dateOpen} aria-controls="assistant-event-options" disabled={busy||listening} onClick={()=>setDateOpen(v=>!v)}><CalendarDays size={19}/><span className={s.eventText}><small>Event Date</small><strong>{date===today?"Today · ":""}{dateLabel(date)}</strong>{date!==today&&selected&&<span>{selected.name}</span>}</span>{dateOpen?<ChevronDown size={18}/>:<ChevronRight size={18}/>}</button>
-        {dateOpen&&<div id="assistant-event-options" className={s.eventOptions}><label htmlFor="assistant-date">Choose Date</label><input id="assistant-date" type="date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value);}}/>{dates.length>0&&<><label htmlFor="assistant-event">Uploaded Staffing Events</label><select id="assistant-event" value={selected?date:""} onChange={e=>{if(e.target.value){setDate(e.target.value);setDateOpen(false);}}}><option value="">Select an event…</option>{dates.map(d=><option key={d.date} value={d.date}>{dateLabel(d.date)} — {d.name}</option>)}</select></>}<div className={s.dateActions}><button type="button" className={s.textButton} onClick={()=>{setDate(today);setDateOpen(false);}}>Use Today</button><button type="button" className={s.dateDone} onClick={()=>setDateOpen(false)}><Check size={16}/> Done</button></div></div>}
+       <div className={s.eventControl}><button className={s.eventButton} type="button" aria-expanded={dateOpen} aria-controls="assistant-event-options" disabled={busy||listening} onClick={()=>setDateOpen(v=>!v)}><CalendarDays size={19}/><span className={s.eventText}><small>{dateInQuestion?"Date In Your Question":latestMode?"Latest Staffing Grid":"Event Date"}</small><strong>{latestMode&&!latest?"Latest Available Grid":date===null&&!staffingQuestion&&!dateInQuestion?"Automatic":dateLabel(effectiveDate)}</strong>{latestMode&&latest?<span>{latest.name}</span>:date===null&&!staffingQuestion&&!dateInQuestion?<span>Uses latest grid for staffing questions</span>:selected&&<span>{selected.name}</span>}</span>{dateOpen?<ChevronDown size={18}/>:<ChevronRight size={18}/>}</button>
+        {dateOpen&&<div id="assistant-event-options" className={s.eventOptions}><label htmlFor="assistant-date">Choose Date</label><input id="assistant-date" type="date" value={effectiveDate} onChange={e=>{if(e.target.value)setDate(e.target.value);}}/>{dates.length>0&&<><label htmlFor="assistant-event">Uploaded Staffing Events</label><select id="assistant-event" value={selected?effectiveDate:""} onChange={e=>{if(e.target.value){setDate(e.target.value);setDateOpen(false);}}}><option value="">Select an event…</option>{dates.map(d=><option key={d.date} value={d.date}>{dateLabel(d.date)} — {d.name}</option>)}</select></>}<div className={s.dateActions}><button type="button" className={s.textButton} onClick={()=>{setDate(null);setDateOpen(false);}}>Use Automatic</button><button type="button" className={s.dateDone} onClick={()=>setDateOpen(false)}><Check size={16}/> Done</button></div></div>}
        </div>
        {error&&<div className={s.error} role="alert">{error}</div>}
        <button type="submit" className={s.primary} disabled={busy||listening||question.trim().length<3}>{busy?<><LoaderCircle className={s.spin} size={20}/> Searching StadiumOps…</>:<>Ask StadiumOps <ArrowUp size={21}/></>}</button>
+       <button type="button" className={s.voiceSwitch} role="switch" aria-checked={voiceReplies} onClick={toggleVoiceReplies} disabled={busy||listening}><Volume2 size={20}/><span>Read Answers Aloud</span><span className={`${s.switchTrack} ${voiceReplies?s.switchOn:""}`} aria-hidden="true"><span/></span><strong>{voiceReplies?"On":"Off"}</strong></button>
+       {audioNotice&&<p className={s.audioNotice} role="status">{audioNotice}</p>}
       </form>
      </section>
      <section className={s.examples}><h2>Suggested Questions</h2><div className={s.suggestionGrid}>{suggested.map(({label,question:q,icon:Icon})=><button type="button" key={q} disabled={busy||listening} onClick={()=>pickQuestion(q)}><Icon size={19}/><span>{label}</span><ChevronRight size={15}/></button>)}</div></section>

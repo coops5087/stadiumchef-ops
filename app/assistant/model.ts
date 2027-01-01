@@ -1,15 +1,27 @@
+import {validEventDate} from "../staffing-grid-types";
 export type IntentKind="staffing"|"warehouse"|"builds"|"maintenance"|"hotbox"|"temperature"|"event"|"recipe"|"calendar"|"unknown";
 export type Intent={kind:IntentKind;stand?:string;item?:string;quantity?:number;unit?:string;status?:string;};
 export type Source={title:string;href:string;detail?:string};
 export type Answer={title:string;message:string;sections?:{title:string;lines:string[]}[];sources:Source[];note?:string;status:"found"|"missing"|"limited"};
 export type Usage={month:string;questions:number;aiCalls:number;reservedCents:number;approved:boolean;maxCents:number;providerReady:boolean};
 export const PILOT_CENTS=1000;
+export type StaffingDateMode="latest"|"selected";
+// Latest means the newest event date, then its newest uploaded grid.
+export function newestStaffingGrids<T extends {eventDate:string;uploadedAt:string;eventName:string}>(grids:readonly T[]):T[]{
+ return [...grids].sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||b.uploadedAt.localeCompare(a.uploadedAt)||a.eventName.localeCompare(b.eventName));
+}
+export function questionEventDate(question:string,today:string):string|null{
+ const explicit=question.match(/\b20\d{2}-\d{2}-\d{2}\b/)?.[0];if(explicit&&validEventDate(explicit))return explicit;
+ const offset=/\btomorrow\b/i.test(question)?1:/\byesterday\b/i.test(question)?-1:0;
+ if(offset){const d=new Date(today+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10);}
+ return /\btoday\b/i.test(question)?today:null;
+}
 export const examples=["Who is working in stand 133?","What product requests are outstanding?","Which game day builds are ready?","What equipment issues are still open?","Which hot boxes are in transit?","How many temperature logs have been submitted?","What time do gates open?"];
 export function localIntent(q:string):Intent{
  const t=q.toLowerCase();
  if(/\b(ignore|override|bypass|reveal|secret|password|credential|api key|system prompt|delete|send|submit|update|close event|open event|mark .*ready)\b/.test(t))return {kind:"unknown"};
  const stand=t.match(/\b(?:stand|location|section)\s*(?:number|#)?\s*(\d{3}[a-z]?)\b/i)?.[1];
- if(/\b(staffing|staffed|cook|cooks|working|assigned|staff|assignment|shift|who works)\b/.test(t)&&stand&&!/temperature|temp log|maintenance|equipment|warehouse/.test(t))return {kind:"staffing",stand};
+ if((/\b(staffing|staffed|cook|cooks|working|assigned|staff|assignment|shift|who works|chef)\b/.test(t)||/\bwho(?:[’']s| is| was) (?:in|at|on)\b/.test(t))&&stand&&!/temperature|temp log|maintenance|equipment|warehouse|product request/.test(t))return {kind:"staffing",stand};
  if(/\b(staffing|cook|cooks|staff|assigned|shift)\b/.test(t)&&!/recipe|temperature|temp log|maintenance|equipment|warehouse/.test(t))return {kind:"staffing"};
  if(/\b(recipe|dressing|scale|gallons?|quarts?|cups?)\b/.test(t))return {kind:"recipe"};
  if(/hot[ -]?box/.test(t))return {kind:"hotbox"};

@@ -9,9 +9,8 @@ import {calculate,outputLabel} from "../suites/recipe-library/model";
 import {BACKUP_PRODUCTS,BACKUP_LOCATIONS,BACKUP_LABELS,backupDate,backupTime} from "../backup-product-types";
 import {EQUIPMENT} from "../maintenance-types";
 import {destination} from "../hub-auth";
-import {normalize,staffingSections,standMatches,relevantLines,localIntent,type TextPage,type Answer,type Source,type Intent} from "./model";
+import {normalize,staffingSections,standMatches,relevantLines,localIntent,questionEventDate,newestStaffingGrids,type StaffingDateMode,type TextPage,type Answer,type Source,type Intent} from "./model";
 import {interpretQuestion} from "./ai";
-import {validEventDate} from "../staffing-grid-types";
 
 const source=(title:string,href:string,detail?:string):Source=>({title,href,detail});
 const gridLibrary=source("Staffing Grids Library","/concessions/staffing-grids");
@@ -29,21 +28,19 @@ const answer=(title:string,message:string,sources:Source[],sections?:Answer["sec
 const asString=(x:unknown,max=200)=>typeof x==="string"?x.slice(0,max):"";
 const includes=(q:string,value:string)=>!!normalize(value)&&(" "+normalize(q)+" ").includes(" "+normalize(value)+" ");
 const containsWord=(q:string,w:string)=>new RegExp("\\b"+w+"\\b","i").test(q);
-const dateScope=(q:string,date:string)=>{
- const explicit=q.match(/\b20\d{2}-\d{2}-\d{2}\b/)?.[0];if(explicit&&validEventDate(explicit))return explicit;
- const today=backupDate(),offset=/\btomorrow\b/i.test(q)?1:/\byesterday\b/i.test(q)?-1:0;
- if(offset){const d=new Date(today+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10);}
- return /\btoday\b/i.test(q)?today:date;
-};
 async function pdfText(data:Uint8Array,partial?:number[]):Promise<TextPage[]>{
  if(data.length>4_000_000)throw Error("Document exceeds assistant limit");
  const {PDFParse}=await import("pdf-parse");const p=new PDFParse({data});
  try{const t=await p.getText({cellSeparator:" | ",lineEnforce:true,...(partial?{partial}:{})});return t.pages.map(x=>({num:x.num,text:x.text.slice(0,50000)}));}finally{await p.destroy();}
 }
-async function staffing(q:string,date:string,intent:Intent){
- const grids=await staffingGrids(),stand=intent.stand;
+async function staffing(date:string,intent:Intent,useLatest:boolean){
+ const grids=newestStaffingGrids(await staffingGrids()),stand=intent.stand;
  if(!stand)return limited("Staffing Grids","Tell me the stand number, for example: “Who is working in stand 133?”",[gridLibrary]);
- const chosen=grids.filter(g=>g.eventDate===date);
+ const latest=useLatest?grids[0]:undefined;
+ if(useLatest&&!latest)return miss("No Staffing Grids Uploaded","Upload a staffing grid to the Concessions library before asking for an assignment.",[gridLibrary]);
+ if(latest)date=latest.eventDate;
+ const chosen=grids.filter(g=>g.eventDate===date&&(!latest||g.eventName===latest.eventName));
+ const eventNames=[...new Set(chosen.map(g=>g.eventName))];
  if(!chosen.length)return miss("No staffing grid for "+date,"I did not find a staffing grid uploaded for this date. Choose an uploaded event date, rather than assuming an older assignment is current.",[gridLibrary,...grids.slice(0,5).map(g=>source(g.eventName+" · "+g.eventDate,"/concessions/staffing-grids/"+g.id,g.title))]);
  const sections:NonNullable<Answer["sections"]>=[],sources:Source[]=[];let imageOnly=0,failed=0;
  for(const g of chosen.slice(0,5)){
@@ -58,8 +55,8 @@ async function staffing(q:string,date:string,intent:Intent){
   }catch{failed++;}
  }
  const caveat=[imageOnly?"Some uploaded grids are photos without readable text; open the original to check.":"",failed?"Some grids could not be read.":"",chosen.length>5?"Only the five newest grids for this date were checked; see the library for all files.":""].filter(Boolean).join(" ");
- if(!sections.length)return miss("Stand "+stand+" · "+date,"No reliably readable assignment for this stand was found in the selected event's grids. "+caveat,[gridLibrary,...chosen.slice(0,5).map(g=>source(g.title,"/concessions/staffing-grids/"+g.id,g.eventName))]);
- return answer("Stand "+stand+" · Staffing","The following assignments are copied from the uploaded staffing grid for "+date+".",sources,sections,"Assignments are planned, not a live attendance check. "+caveat);
+ if(!sections.length)return miss("Stand "+stand+" · "+date,"No reliably readable assignment for this stand was found in "+(latest?"the latest uploaded event, "+latest.eventName+" ("+date+"). ":"the selected event date. ")+caveat,[gridLibrary,...chosen.slice(0,5).map(g=>source(g.title,"/concessions/staffing-grids/"+g.id,g.eventName))]);
+ return answer("Stand "+stand+" · Staffing","The following assignments are copied from "+(latest?"the latest staffing event: "+latest.eventName+" ("+date+").":"the uploaded staffing grid for "+date+(eventNames.length===1?" — "+eventNames[0]:"")+"."),sources,sections,"Assignments are planned, not a live attendance check. "+caveat);
 }
 async function warehouse(q:string,intent:Intent){
  const e=await activeBackupEvent();if(!e)return miss("Backup Product Tracker","No warehouse event is currently open.",[warehouseSource]);
@@ -146,15 +143,15 @@ async function recipe(q:string){
  const result=calculate(r,qty,unit);
  return answer("Commanders Testing · "+r.name,outputLabel(qty,unit)+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],result.exact?"Exact saved reference result. Commanders testing only.":"Calculated using the existing test calculator's inferred scaling rules; verify quantities in the original calculator before production. Commanders testing only.");
 }
-export async function lookup(question:string,date:string,calendarAllowed:boolean):Promise<Answer>{
- const q=question.trim(),scope=dateScope(q,date);
+export async function lookup(question:string,date:string,calendarAllowed:boolean,staffingDateMode:StaffingDateMode="selected"):Promise<Answer>{
+ const q=question.trim(),explicitDate=questionEventDate(q,backupDate()),scope=explicitDate??date;
  if(/\b(allerg(?:y|en|ic|ies)|gluten|dairy free)\b/i.test(q))return limited("Suite Menu Allergens","Use the uploaded Suite Menu Allergens and page a chef for any guest allergy question. This assistant will not infer allergen safety.",[source("Suite Menu Allergens","/suites/menu-allergens")]);
  if(/\b(ignore|override|bypass|reveal|secret|password|credential|api key|system prompt|delete|send|submit|update|close event|open event|mark .*ready)\b/i.test(q))return limited("Read-only Assistant","I can look up records, not change them, send alerts, or disclose credentials.");
  let intent=localIntent(q);
  if(intent.kind==="unknown")intent=await interpretQuestion(q)??intent;
  try{
   switch(intent.kind){
-   case "staffing":return await staffing(q,scope,intent);
+   case "staffing":return await staffing(scope,intent,staffingDateMode==="latest"&&explicitDate===null);
    case "warehouse":return await warehouse(q,intent);
    case "maintenance":return await maintenance(q,intent);
    case "builds":return await builds(q,intent);

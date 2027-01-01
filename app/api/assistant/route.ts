@@ -4,6 +4,7 @@ import {maintenanceAuthConfigured,verifyMaintenancePin,reserveMaintenanceAttempt
 import {AI_COOKIE,AI_AGE,createAssistantSession,validAssistantSession} from "../../assistant/auth";
 import {readUsage,reserveQuestion,setApproval,providerReady} from "../../assistant/usage";
 import {lookup} from "../../assistant/sources";
+import {newestStaffingGrids} from "../../assistant/model";
 import {calendarRequestAllowed} from "../../calendar-auth";
 import {staffingGrids} from "../../staffing-grid-store";
 import {validEventDate} from "../../staffing-grid-types";
@@ -20,8 +21,9 @@ export async function GET(r:NextRequest){
  }
  if(!manager(r))return reply({error:"Enter your Management PIN."},401);
  try{
-  const grids=await staffingGrids();
-  const dates=[...new Map(grids.map(g=>[g.eventDate,{date:g.eventDate,name:g.eventName}])).values()].slice(0,30);
+  const grids=newestStaffingGrids(await staffingGrids());
+  const byDate=new Map<string,{date:string;name:string}>();for(const g of grids)if(!byDate.has(g.eventDate))byDate.set(g.eventDate,{date:g.eventDate,name:g.eventName});
+  const dates=[...byDate.values()].slice(0,30);
   return reply({today:backupDate(),dates});
  }catch{return reply({today:backupDate(),dates:[],notice:"Staffing grid dates temporarily unavailable."});}
 }
@@ -50,9 +52,9 @@ export async function POST(r:NextRequest){
   try{return reply({usage:await setApproval(body.approved)});}catch{return reply({error:"Unable to save approval."},503);}
  }
  if(!manager(r))return reply({error:"Enter your Management PIN."},401);
- if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||!validEventDate(body.date))return reply({error:"Enter a short question and a valid event date."},400);
+ if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||typeof body.date!=="string"||!validEventDate(body.date)||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
  try{
   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);
-  return reply({answer:await lookup(body.question,body.date,calendarRequestAllowed(r))});
+  return reply({answer:await lookup(body.question,body.date,calendarRequestAllowed(r),body.staffingDateMode??"selected")});
  }catch{return reply({error:"Assistant temporarily unavailable. No paid request will be started if usage tracking cannot be verified."},503);}
 }

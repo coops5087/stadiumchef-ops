@@ -143,3 +143,18 @@
  .context { font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .recording,.spin { animation: none; } }
+/* Voice output is a separate, persistent control from microphone input. */
+.voiceSwitch { display:flex; align-items:center; gap:9px; width:100%; min-height:47px; padding:10px 11px; border:1px solid #41444c; border-radius:10px; background:#202329; color:#e6e7eb; font-size:14px; font-weight:700; text-align:left; cursor:pointer; touch-action:manipulation; }
+.voiceSwitch > svg { color:#ff99a3; flex-shrink:0; }
+.voiceSwitch > span:first-of-type { flex:1; min-width:0; }
+.voiceSwitch > strong { min-width:22px; color:#b5bac3; font-size:12px; text-align:right; }
+.voiceSwitch[aria-checked=true] { background:#2d1c23; border-color:#8a3e4b; }
+.voiceSwitch[aria-checked=true] > strong { color:#ffb2ba; }
+.voiceSwitch:disabled,.readAnswer:disabled { opacity:.6; cursor:not-allowed; }
+.switchTrack { width:38px; height:22px; border:1px solid #5c616a; background:#343840; border-radius:20px; flex:0 0 38px; display:flex; align-items:center; padding:2px; }
+.switchTrack > span { width:16px; height:16px; background:#c1c4cb; border-radius:50%; }
+.switchOn { background:#b7273c; border-color:#f45e6c; justify-content:flex-end; }
+.switchOn > span { background:#fff; }
+.audioNotice { margin:0; color:#c5c9d0; font-size:12px; line-height:1.45; }
+.readAnswer { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:43px; padding:8px 10px; color:#ffd0d5; background:#352029; border:1px solid #7a3b48; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+@media(max-width:359px){.voiceSwitch{gap:6px;font-size:13px}.readAnswer{padding-inline:7px;font-size:12px}}
