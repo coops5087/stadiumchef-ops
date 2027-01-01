@@ -31,17 +31,26 @@ async function request(payload:object,signal:AbortSignal){
 }
 const failure=(e:unknown)=>e instanceof DOMException&&e.name==="AbortError"?"The search took too long. Please try again.":e instanceof TypeError?"Unable to connect. Check your connection and try again.":e instanceof Error?e.message:"Unable to connect. Please try again.";
 
-// Staffing voice answers use the names from verified assignment rows, not document metadata.
-function staffingSpeech(a:Answer):string|null{
- if(a.status!=="found"||!/^Stand\s+\d{3}[a-z]?\s+·\s+Staffing$/i.test(a.title))return null;
- const groups=(a.sections||[]).filter(group=>/^\d+\s*\|/.test(group.title)).map(group=>{
+// Use the same assignment groups for the spoken words and scroll target.
+const isStaffingResponse=(a:Answer)=>a.status==="found"&&/^Stand\s+\d{3}[a-z]?\s+·\s+Staffing$/i.test(a.title);
+function staffingSpokenGroups(a:Answer){
+ if(!isStaffingResponse(a))return [];
+ return (a.sections||[]).map((group,index)=>{
   const label=group.title.replace(/^\d+\s*\|\s*/,"").replace(/\s*·\s*Page\s+\d+\s*$/i,"").trim();
-  const names=group.lines.filter(line=>/^\d+\s+\S/.test(line)).map(line=>line.replace(/^\d+\s+/,"").replace(/\s+(?:Levy|WF|WorkForce|InstaWork|Wonolo)\s*$/i,"").replace(/\*/g,"").trim()).filter(name=>name&&/[A-Za-z\u00C0-\uFFFF]/.test(name));
-  return {label,names};
+  const names=/^\d+\s*\|/.test(group.title)?group.lines.filter(line=>/^\d+\s+\S/.test(line)).map(line=>line.replace(/^\d+\s+/,"").replace(/\s+(?:Levy|WF|WorkForce|InstaWork|Wonolo)\s*$/i,"").replace(/\*/g,"").trim()).filter(name=>name&&/[A-Za-z\u00C0-\uFFFF]/.test(name)):[];
+  return {index,label,names};
  }).filter(group=>group.names.length>0);
+}
+function staffingSpeech(a:Answer):string|null{
+ if(!isStaffingResponse(a))return null;
+ const groups=staffingSpokenGroups(a);
  if(!groups.length)return "Open the matching staffing grid to confirm the assignments.";
- // If a stand number occurs at multiple stations or shifts, keep the brief station label.
  return groups.map(group=>(groups.length>1?group.label+": ":"")+group.names.join("; ")).join(". ");
+}
+function scrollToResult(id:number,spoken:boolean){
+ const article=document.getElementById("assistant-result-"+id);
+ const target=spoken?article?.querySelector<HTMLElement>('[data-speech-start="true"]')??article:article;
+ target?.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
 }
 
 export default function Workspace({authenticated,today}:{authenticated:boolean;today:string}){
@@ -71,14 +80,15 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   return()=>controller.abort();
  },[unlocked,lockLocal]);
  useEffect(()=>{
-  if(!active||!scrollToAnswer.current)return;
+  // Wait until the answer has rendered and its loading row has disappeared.
+  if(busy)return;
+  const spoken=speaking!==null;
+  if(!spoken&&(!active||!scrollToAnswer.current))return;
+  const id=speaking??active?.id;if(id===undefined)return;
   scrollToAnswer.current=false;
-  const frame=requestAnimationFrame(()=>{
-   const el=answerRef.current;if(!el)return;
-   const rect=el.getBoundingClientRect(),height=window.visualViewport?.height??window.innerHeight;
-   if(rect.top>height-120||rect.top<0)el.scrollIntoView({block:"start",behavior:"instant"});
-  });return()=>cancelAnimationFrame(frame);
- },[active]);
+  const frame=requestAnimationFrame(()=>scrollToResult(id,spoken));
+  return()=>cancelAnimationFrame(frame);
+ },[active,busy,speaking]);
  // One request at a time, including rapid taps before React has updated the UI.
  async function run(work:(signal:AbortSignal)=>Promise<void>){
   if(operation.current)return;
@@ -139,11 +149,11 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   void run(async signal=>{const data=await request({action:"ask",question:q,date:date??today,staffingDateMode:date===null?"latest":"selected"},signal);if(!data.answer)throw Error("No answer was received. Please try again.");scrollToAnswer.current=true;const turn={id:++turnId.current,question:q,answer:data.answer};setHistory(previous=>[turn,...previous].slice(0,6));setQuestion("");setHistoryOpen(false);if(voiceReplies)speak(turn);});
  }
  function pickQuestion(q:string){if(operation.current||recognizer.current)return;setQuestion(q);setError("");setVoiceNote("");input.current?.scrollIntoView({block:"nearest",behavior:"instant"});}
- function renderAnswer(turn:Turn){const a=turn.answer;return <article className={s.result} key={turn.id}>
+ function renderAnswer(turn:Turn){const a=turn.answer,firstSpokenGroup=staffingSpokenGroups(a)[0]?.index??-1;return <article id={"assistant-result-"+turn.id} className={s.result} key={turn.id} style={{scrollMarginTop:16}}>
   <div className={s.resultTop}><span className={s.resultTag}><span className={s.resultMark}><Sparkles size={15}/></span> StadiumOps</span><button type="button" className={s.readAnswer} onClick={()=>speak(turn)} disabled={busy||listening} aria-label={speaking===turn.id?"Stop reading answer":"Read answer aloud"}>{speaking===turn.id?<Square size={16}/>:<Volume2 size={18}/>}<span>{speaking===turn.id?"Stop":"Read Aloud"}</span></button></div>
   <div className={s.questionText}>{turn.question}</div>
-  <h2>{a.title}</h2><p className={s.message}>{a.message}</p>
-  {a.sections?.map((group,j)=><div className={s.group} key={j}><h3>{group.title}</h3>{group.lines.length?<ul>{group.lines.map((line,k)=><li key={k}>{line}</li>)}</ul>:<p>No matching records.</p>}</div>)}
+  <h2 data-speech-start={firstSpokenGroup===-1?"true":undefined} style={{scrollMarginTop:16}}>{a.title}</h2><p className={s.message}>{a.message}</p>
+  {a.sections?.map((group,j)=><div className={s.group} key={j} data-speech-start={j===firstSpokenGroup?"true":undefined} style={{scrollMarginTop:16}}><h3>{group.title}</h3>{group.lines.length?<ul>{group.lines.map((line,k)=><li key={k}>{line}</li>)}</ul>:<p>No matching records.</p>}</div>)}
   {a.note&&<p className={s.note}>{a.note}</p>}
   {a.sources.length>0&&<div className={s.sources}><h3>Source Records</h3>{a.sources.map((src,j)=><a key={j} href={src.href}><FileText size={18}/><span>{src.title}{src.detail&&<small>{src.detail}</small>}</span><ChevronRight size={17}/></a>)}</div>}
  </article>;}
