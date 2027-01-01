@@ -191,3 +191,14 @@
 .buildPreview>div { display:flex; align-items:center; gap:7px; color:#f4a1ab; font-size:12px; }
 .buildPreview>b { color:#f6f6f8; font-size:15px; }
 .buildPreview>p { color:#d3d5da; font-size:14px; margin:0; }
+
+/* The same approved emblem identifies the assistant, with lightweight activity feedback. */
+.heroIcon {position:relative;background:#0a090b;border-radius:50%;border:0;box-shadow:0 0 12px #dc263952;}
+.heroIcon img {display:block;width:100%;height:100%;object-fit:contain;border-radius:50%;}
+.heroIcon[data-state="listening"],.heroIcon[data-state="speaking"] {animation:emblemPulse 1.4s ease-in-out infinite;}
+.heroIcon[data-state="processing"]::after {content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #94313b55;border-top-color:#ffadb4;animation:emblemSpin 1s linear infinite;}
+@keyframes emblemPulse {0%,100%{box-shadow:0 0 9px #e22e4655;}50%{box-shadow:0 0 19px 3px #ff354d88;}}
+@keyframes emblemSpin {to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce) {
+ .heroIcon[data-state="listening"],.heroIcon[data-state="speaking"],.heroIcon[data-state="processing"]::after {animation:none;}
+}

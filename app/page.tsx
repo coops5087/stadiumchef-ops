@@ -49,9 +49,15 @@ function SidebarItem({ label, Icon, active = false, comingSoon = false, onClick 
 function Sidebar({ screen, setScreen }: { screen: Screen; setScreen: (screen: Screen) => void }) {
   return (
     <aside className="sidebar">
-      <div className="brand">
-        <div className="brand-stadium">STAD<span className="knife-letter">I</span>UM</div>
-        <div className="brand-ops">OPS</div>
+      <div className={screen === "dashboard" ? "brand brand-with-assistant" : "brand"}>
+        <div className="brand-lockup">
+          <div className="brand-stadium">STAD<span className="knife-letter">I</span>UM</div>
+          <div className="brand-ops">OPS</div>
+        </div>
+        {screen === "dashboard" && <a className="brand-assistant" href="/assistant" aria-label="Open StadiumOps AI Assistant">
+          <img src="/stadiumops-ai-emblem.webp" alt="" width={52} height={52} />
+          <span>AI Assistant</span>
+        </a>}
       </div>
       <nav className="sidebar-nav">
         {navigation.map(([label, Icon]) => <SidebarItem key={label} label={label} Icon={Icon} active={(label === "Dashboard" && screen === "dashboard") || (label === "Concessions" && (screen === "concessions" || screen === "concession-videos")) || (label === "Clubs" && screen === "clubs") || (label === "Suites" && screen === "suites") || (label === "Catering" && screen === "catering")} onClick={label === "Dashboard" ? () => setScreen("dashboard") : label === "Concessions" ? () => setScreen("concessions") : label === "Clubs" ? () => setScreen("clubs") : label === "Suites" ? () => setScreen("suites") : label === "Catering" ? () => setScreen("catering") : undefined} />)}
@@ -103,11 +109,6 @@ function Dashboard({ openConcessions, openClubs, openSuites, openCatering, openF
       <a className="dashboard-regional-card" href="/regional">
         <span className="dashboard-regional-icon"><Globe2 size={25} strokeWidth={1.7} aria-hidden="true"/></span>
         <span className="dashboard-food-copy"><strong>Regional Leadership Corner</strong><small>Account Tools</small></span>
-        <LockKeyhole size={17} aria-hidden="true"/><ChevronRight size={18} aria-hidden="true"/>
-      </a>
-      <a className="dashboard-regional-card stadium-ai-card" href="/assistant">
-        <span className="dashboard-regional-icon"><Sparkles size={25} strokeWidth={1.8} aria-hidden="true"/></span>
-        <span className="dashboard-food-copy"><strong>StadiumOps AI</strong><small>Culinary Operations Assistant</small></span>
         <LockKeyhole size={17} aria-hidden="true"/><ChevronRight size={18} aria-hidden="true"/>
       </a>
     </section>
