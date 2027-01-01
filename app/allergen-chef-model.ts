@@ -1,6 +1,8 @@
 import {menuEntries} from "./suites/menu-allergens/menu-data";
 
 export const CHEF_PAGE_PATH="/suites/menu-allergens";
+export const CHEF_INBOX_PATH=CHEF_PAGE_PATH+"/chef-pages";
+export const CHEF_HISTORY_LIMIT=1000;
 export const CHEF_PAGE_API="/api/suites/allergen-chef";
 export const DEMO_NOTE_MAX=300;
 export type ChefPage={id:string;itemId:string;itemName:string;menu:"MLS"|"NFL";suite:string;notes:string;createdAt:number;status:"pending"|"sent"|"failed"};
@@ -17,16 +19,18 @@ export function parseChefPage(input:unknown,now=Date.now()):ChefPage{
  return {id:v.id,itemId:entry.id,itemName:entry.name,menu:entry.menu,suite,notes,createdAt:now,status:"pending"};
 }
 export const recentChefPages=(pages:ChefPage[],now=Date.now())=>pages.filter(p=>p.createdAt>now-24*60*60*1000).slice(0,50);
+export const chefPageHistory=(pages:ChefPage[])=>[...pages].sort((a,b)=>b.createdAt-a.createdAt).slice(0,CHEF_HISTORY_LIMIT);
 export function reserveChefPage(pages:ChefPage[],page:ChefPage,now=Date.now()){
- const recent=recentChefPages(pages,now);
- const existing=recent.find(p=>p.id===page.id);
+ const history=chefPageHistory(pages);
+ const recent=recentChefPages(history,now);
+ const existing=history.find(p=>p.id===page.id);
  if(existing){
   if(existing.itemId!==page.itemId||existing.suite!==page.suite||existing.notes!==page.notes)throw new ChefPageError("This page has already been submitted. Start a new page.",409);
-  return {pages:recent,record:existing,newPage:false};
+  return {pages:history,record:existing,newPage:false};
  }
  if(recent.some(p=>p.createdAt>now-2500)||recent.filter(p=>p.createdAt>now-10*60*1000).length>=20)throw new ChefPageError("Demo paging is busy. Please wait a moment and contact the chef directly if needed.",429);
- return {pages:[page,...recent].slice(0,50),record:page,newPage:true};
+ return {pages:[page,...history].slice(0,CHEF_HISTORY_LIMIT),record:page,newPage:true};
 }
 export function chefPageNotification(p:ChefPage){
- return {title:"Demo · Chef Requested · Suite "+p.suite,body:p.itemName+" — "+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id)};
+ return {title:"Demo · Chef Requested · Suite "+p.suite,body:p.itemName+" — "+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id),inboxUrl:CHEF_INBOX_PATH+"?chefPage="+encodeURIComponent(p.id)};
 }

@@ -4,7 +4,7 @@ import {put,BlobPreconditionFailedError} from "@vercel/blob";
 import webpush from "web-push";
 import {cleanSubscription,pushKeys} from "./backup-product-push";
 import {readBackupBlobForWrite,pauseBackupRetry} from "./backup-blob-version";
-import {ChefPageError,chefPageNotification,reserveChefPage,recentChefPages,type ChefPage} from "./allergen-chef-model";
+import {ChefPageError,chefPageNotification,reserveChefPage,chefPageHistory,type ChefPage} from "./allergen-chef-model";
 
 type Subscription=ReturnType<typeof cleanSubscription>;
 type State={recipient:Subscription|null;pages:ChefPage[]};
@@ -26,7 +26,7 @@ async function mutate<T>(transform:(s:State)=>{next:State;value:T;write?:boolean
    const old=await read(),{next,value,write}=transform(old.data);
    if(write===false)return value;
    creating=!old.etag;
-   await put(path,JSON.stringify({...next,pages:recentChefPages(next.pages)}),{access:"private",contentType:"application/json",cacheControlMaxAge:60,
+   await put(path,JSON.stringify({...next,pages:chefPageHistory(next.pages)}),{access:"private",contentType:"application/json",cacheControlMaxAge:60,
     ...(old.etag?{ifMatch:old.etag,allowOverwrite:true}:{allowOverwrite:false})});
    return value;
   }catch(e){if(e instanceof BlobPreconditionFailedError||(creating&&e instanceof Error&&/already exists/i.test(e.message))){await pauseBackupRetry(i);continue;}throw e;}
@@ -35,7 +35,7 @@ async function mutate<T>(transform:(s:State)=>{next:State;value:T;write?:boolean
 }
 export async function chefDemoStatus(){
  const {data}=await read();
- return {recipientHash:data.recipient?chefRecipientHash(data.recipient.endpoint):null,pages:recentChefPages(data.pages),publicKey:pushKeys()?.publicKey||null};
+ return {recipientHash:data.recipient?chefRecipientHash(data.recipient.endpoint):null,pages:chefPageHistory(data.pages),publicKey:pushKeys()?.publicKey||null};
 }
 export async function enableChefDemo(subscription:Subscription,replace:boolean){
  if(!pushKeys())throw new ChefPageError("Notification setup is unavailable.",503);

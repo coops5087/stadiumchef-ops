@@ -1,6 +1,7 @@
 import "./globals.css";
 import OpsTapFeedback from "./ops-tap-feedback";
 import AnalyticsCollector from "./analytics-client";
+import ChefPageNavigation from "./chef-page-navigation";
 
 export const metadata = {
   title: "StadiumOps",
@@ -12,7 +13,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body><AnalyticsCollector /><OpsTapFeedback />{children}</body>
+      <body><AnalyticsCollector /><OpsTapFeedback /><ChefPageNavigation />{children}</body>
     </html>
   );
 }
