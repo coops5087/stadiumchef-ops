@@ -32,5 +32,6 @@ export function reserveChefPage(pages:ChefPage[],page:ChefPage,now=Date.now()){
  return {pages:[page,...history].slice(0,CHEF_HISTORY_LIMIT),record:page,newPage:true};
 }
 export function chefPageNotification(p:ChefPage){
- return {title:"Demo · Chef Requested · Suite "+p.suite,body:p.itemName+" — "+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id),inboxUrl:CHEF_INBOX_PATH+"?chefPage="+encodeURIComponent(p.id)};
+ // Suite number comes first because iOS may ellipsize notification titles.
+ return {title:"Suite "+p.suite+" · Chef Page (Demo)",body:p.itemName+"\n"+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id),inboxUrl:CHEF_INBOX_PATH+"?chefPage="+encodeURIComponent(p.id)};
 }

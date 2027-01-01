@@ -26,7 +26,16 @@ assert.equal(chefPageHistory([old,page]).length,2);
 assert.equal(reserveChefPage([old],page,now).pages.length,2);
 assert.equal(reserveChefPage([old],old,now).newPage,false);
 assert.equal(chefPageHistory(Array.from({length:CHEF_HISTORY_LIMIT+10},(_,i)=>({...page,createdAt:now-i}))).length,CHEF_HISTORY_LIMIT);
-const n=chefPageNotification(page);assert.match(n.title,/Demo.*S297/);assert.ok(n.body.includes(page.itemName)&&n.body.includes(page.notes));assert.ok(n.url.endsWith(page.id));assert.equal(n.inboxUrl,CHEF_INBOX_PATH+"?chefPage="+page.id);
+const n=chefPageNotification(page);assert.equal(n.title,"Suite S297 · Chef Page (Demo)");assert.equal(n.body,page.itemName+"\n"+page.notes);assert.ok(n.url.endsWith(page.id));assert.equal(n.inboxUrl,CHEF_INBOX_PATH+"?chefPage="+page.id);
+// Every valid suite, menu item and the longest allowed note fit in the
+// outgoing payload without losing the suite or any note text.
+for(const entry of menuEntries){
+ const p=parseChefPage({...input,itemId:entry.id,suite:"1234567890123456",notes:"x".repeat(300)},now);
+ const payload=chefPageNotification(p);
+ assert.ok(payload.title.startsWith("Suite "+p.suite+" ·"));
+ assert.equal(payload.body,entry.name+"\n"+p.notes);
+ assert.ok(payload.body.length<=1000);
+}
 const {newChefDemoSession,validChefDemoSession,CHEF_DEMO_AGE}=load(path.resolve("app/allergen-chef-auth.ts"));
 process.env.MAINTENANCE_MANAGER_AUTH=JSON.stringify({signingKey:crypto.randomBytes(32).toString("base64url")});
 const token=newChefDemoSession(now);
@@ -47,7 +56,7 @@ const vm=require("node:vm");
   skipWaiting:async()=>{}};
  vm.runInNewContext(fs.readFileSync("public/suites/chef-page-sw.js","utf8"),{self,URL,encodeURIComponent});
  const fire=async(name,event)=>{let work;handlers[name]({...event,waitUntil:p=>work=p});await work;};
- await fire("push",{data:{json:()=>n}});assert.equal(notified.options.data.url,n.inboxUrl);
+ await fire("push",{data:{json:()=>n}});assert.equal(notified.options.data.url,n.inboxUrl);assert.equal(notified.title,n.title);assert.equal(notified.options.body,n.body);
  await fire("push",{data:{json:()=>({...n,inboxUrl:undefined})}});assert.equal(notified.options.data.url,n.inboxUrl);
  await fire("notificationclick",{notification:{close(){},data:{url:n.url}}});assert.equal(opened,origin+n.inboxUrl);
  clients=[{url:origin+"/suites/menu-allergens",navigate:async url=>{navigated=url;return {url,focus:async()=>{focused=true;}};},focus:async()=>{},postMessage:value=>post=value}];
