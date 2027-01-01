@@ -42,25 +42,13 @@
 .voiceNote span { flex: 1 1 140px; }
 .voiceNote button { background: transparent; border: 0; color: #ff9da6; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; min-height: 38px; }
 .form,.pinPanel form { display: grid; gap: 10px; }
-.form label, .pinPanel label, .eventOptions label { font-size: 13px; color: #cbd0d5; font-weight: 700; }
+.form label, .pinPanel label { font-size: 13px; color: #cbd0d5; font-weight: 700; }
 .textField { position: relative; }
-.form textarea, .eventOptions input, .eventOptions select, .pinPanel input { display: block; width: 100%; min-width: 0; font-family: inherit; font-size: 16px; border: 1px solid #42454d; border-radius: 10px; background: #0e1013; color: #f7f7f8; padding: 12px; outline: none; }
+.form textarea, .pinPanel input { display: block; width: 100%; min-width: 0; font-family: inherit; font-size: 16px; border: 1px solid #42454d; border-radius: 10px; background: #0e1013; color: #f7f7f8; padding: 12px; outline: none; }
 .form textarea { resize: vertical; min-height: 90px; padding-right: 36px; line-height: 1.4; }
 .form textarea::placeholder { color: #82868e; }
-.form textarea:focus, .eventOptions input:focus, .eventOptions select:focus, .pinPanel input:focus { border-color: #f86a77; box-shadow: 0 0 0 2px #e137472b; }
+.form textarea:focus, .pinPanel input:focus { border-color: #f86a77; box-shadow: 0 0 0 2px #e137472b; }
 .clear { position: absolute; right: 3px; top: 3px; width: 37px; height: 37px; border: 0; background: transparent; color: #aaaeb5; display: grid; place-items: center; cursor: pointer; }
-.eventControl { border: 1px solid #393d44; background: #15171a; border-radius: 10px; }
-.eventButton { display: flex; align-items: center; gap: 11px; padding: 11px 12px; width: 100%; background: transparent; border: 0; color: #d0d4db; text-align: left; cursor: pointer; min-height: 56px; }
-.eventButton > svg { flex-shrink: 0; color: #9da9b6; }
-.eventText { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
-.eventText small { font-size: 11px; color: #a1a5af; font-weight: 600; }
-.eventText strong { font-size: 14px; color: #f4f4f6; line-height: 1.3; }
-.eventText > span { color: #aeb3bd; overflow-wrap: anywhere; font-size: 12px; }
-.eventOptions { padding: 11px; display: grid; gap: 8px; border-top: 1px solid #353940; }
-.eventOptions input,.eventOptions select { min-height: 45px; font-size: 16px; padding: 9px; }
-.eventOptions input[type=date] { min-inline-size: 0; -webkit-appearance: none; appearance: none; text-align: left; }
-.dateActions { display: flex; justify-content: space-between; align-items: center; }
-.dateDone { display: inline-flex; gap: 5px; align-items: center; color: #fff; background: #6c202c; border: 1px solid #ab424f; padding: 9px 13px; border-radius: 7px; font-weight: 700; min-height: 42px; cursor: pointer; }
 .primary { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 50px; border-radius: 10px; border: 1px solid #f25463; background: linear-gradient(130deg,#cf273a,#991a29); color: #fff; font-size: 16px; font-weight: 750; cursor: pointer; touch-action: manipulation; }
 .primary:disabled { background: #422127; border-color: #69323b; color: #c2aeb2; cursor: not-allowed; }
 .primary:active:not(:disabled) { background: #ad2031; }
@@ -81,8 +69,6 @@
 .resultTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 13px; }
 .resultTag { display: flex; align-items: center; gap: 7px; font-weight: 750; font-size: 14px; }
 .resultMark { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid #80323f; border-radius: 8px; color: #ff8593; background: #44212a; }
-.textButton { display: inline-flex; align-items: center; gap: 6px; min-height: 41px; padding: 6px 8px; color: #e8c4ca; font-size: 13px; font-weight: 700; border: 0; background: transparent; border-radius: 8px; cursor: pointer; }
-.textButton:hover { background: #34242b; }
 .questionText { font-size: 13px; color: #c4c7ce; line-height: 1.4; background: #22252a; border-radius: 8px; padding: 10px 11px; margin-bottom: 15px; overflow-wrap: anywhere; }
 .result h2 { color: #fff; font-size: 22px; letter-spacing: -.45px; margin: 0 0 9px; line-height: 1.25; overflow-wrap: anywhere; }
 .message { color: #e4e5e9; font-size: 15px; line-height: 1.55; margin: 0 0 12px; overflow-wrap: anywhere; }

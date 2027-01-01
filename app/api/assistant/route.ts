@@ -58,7 +58,7 @@ export async function POST(r:NextRequest){
   try{return reply({usage:await setApproval(body.approved)});}catch{return reply({error:"Unable to save approval."},503);}
  }
  if(!manager(r))return reply({error:"Enter your Management PIN."},401);
- if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||typeof body.date!=="string"||!validEventDate(body.date)||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
+ if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||(body.date!==undefined&&(typeof body.date!=="string"||!validEventDate(body.date)))||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
  try{
   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);
   const question=normalizeStadiumSpeech(body.question);
@@ -78,6 +78,6 @@ export async function POST(r:NextRequest){
    if(askedDate&&askedDate!==event.date)return reply({answer:{title:"Warehouse Request Date",message:"Requests can only be sent to the open event: "+event.name+" ("+event.date+"). No request was sent. Ask again without a different date if that is the intended event.",status:"limited",sources:[{title:"Backup Product Request",href:BACKUP_PATH}]}});
    return reply({warehouseDraft:{id:randomUUID(),event,fields:order.fields,ambiguous:order.ambiguous}});
   }
-  return reply({answer:await lookup(question,body.date,calendarRequestAllowed(r),body.staffingDateMode??"selected")});
+  return reply({answer:await lookup(question,body.date??backupDate(),calendarRequestAllowed(r),body.staffingDateMode??"latest")});
  }catch(e){if(e instanceof BuildActionError)return reply({error:e.message},e.status);return reply({error:"Assistant temporarily unavailable. No paid request will be started if usage tracking cannot be verified."},503);}
 }

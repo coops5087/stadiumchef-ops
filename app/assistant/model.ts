@@ -6,9 +6,9 @@ export type Answer={title:string;message:string;sections?:{title:string;lines:st
 export type Usage={month:string;questions:number;aiCalls:number;reservedCents:number;approved:boolean;maxCents:number;providerReady:boolean};
 export const PILOT_CENTS=1000;
 export type StaffingDateMode="latest"|"selected";
-// Latest means the newest event date, then its newest uploaded grid.
+// Latest means most recently uploaded, even when the event itself is older.
 export function newestStaffingGrids<T extends {eventDate:string;uploadedAt:string;eventName:string}>(grids:readonly T[]):T[]{
- return [...grids].sort((a,b)=>b.eventDate.localeCompare(a.eventDate)||b.uploadedAt.localeCompare(a.uploadedAt)||a.eventName.localeCompare(b.eventName));
+ return [...grids].sort((a,b)=>b.uploadedAt.localeCompare(a.uploadedAt)||b.eventDate.localeCompare(a.eventDate)||a.eventName.localeCompare(b.eventName));
 }
 export function questionEventDate(question:string,today:string):string|null{
  const explicit=question.match(/\b20\d{2}-\d{2}-\d{2}\b/)?.[0];if(explicit&&validEventDate(explicit))return explicit;

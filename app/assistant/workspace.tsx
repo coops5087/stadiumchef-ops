@@ -1,8 +1,8 @@
 "use client";
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,Check,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard} from "lucide-react";
-import {examples,localIntent,questionEventDate,type Answer} from "./model";
+import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard} from "lucide-react";
+import {examples,type Answer} from "./model";
 import {parseWarehouseCommand,type WarehouseDraft,type WarehouseFields} from "./warehouse-command";
 import WarehouseReview from "./warehouse-review";
 import BuildReview from "./build-review";
@@ -16,7 +16,6 @@ type RecognitionEvent={results:ArrayLike<ArrayLike<{transcript:string}>>};
 type SpeechRecognizer={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:RecognitionEvent)=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
 type SpeechWindow=Window&{SpeechRecognition?:new()=>SpeechRecognizer;webkitSpeechRecognition?:new()=>SpeechRecognizer};
 type Turn={id:number;question:string;answer:Answer};
-type EventOption={date:string;name:string};
 type MicState="idle"|"listening"|"finishing";
 const suggested=[
  {label:"Voice Warehouse Request",question:"Send five cases of chicken wings to 115 West Nest",icon:PackageCheck},
@@ -30,7 +29,6 @@ const suggested=[
  {label:"Event Schedule",question:examples[6],icon:CalendarDays},
  {label:"Commanders Test Recipe",question:"Scale the Commanders test recipe Caesar Dressing to 15 gallons",icon:BookOpen},
 ];
-const dateLabel=(date:string)=>new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(date+"T12:00:00Z"));
 class RequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
 async function request(payload:object,signal:AbortSignal){
  const r=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store",signal});
@@ -62,12 +60,11 @@ function scrollToResult(id:number,spoken:boolean){
  target?.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});
 }
 
-export default function Workspace({authenticated,today}:{authenticated:boolean;today:string}){
- const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[date,setDate]=useState<string|null>(null),[dates,setDates]=useState<EventOption[]>([]),[dateOpen,setDateOpen]=useState(false),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
+export default function Workspace({authenticated}:{authenticated:boolean}){
+ const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
  const [draft,setDraft]=useState<((WarehouseDraft&{kind:"warehouse"})|(BuildDraft&{kind:"build"}))&{command:string}|null>(null),[actionBusy,setActionBusy]=useState(false),[lastRequester,setLastRequester]=useState("");
  const recognizer=useRef<SpeechRecognizer|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|null>(null),answerRef=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),pinInput=useRef<HTMLInputElement>(null),operation=useRef<AbortController|null>(null),turnId=useRef(0),utteranceRef=useRef<SpeechSynthesisUtterance|null>(null),scrollToAnswer=useRef(false);
- const active=history[0],listening=micState!=="idle",buildCommand=!!parseBuildCommand(question),warehouseCommand=!buildCommand&&!!parseWarehouseCommand(question),actionCommand=buildCommand||warehouseCommand,staffingQuestion=!actionCommand&&localIntent(question).kind==="staffing",composerBlocked=busy||!!draft;
- const latest=dates[0],dateInQuestion=questionEventDate(question,today),latestMode=date===null&&staffingQuestion&&dateInQuestion===null,effectiveDate=dateInQuestion??date??(staffingQuestion?latest?.date??today:today),selected=dates.find(d=>d.date===effectiveDate);
+ const active=history[0],listening=micState!=="idle",buildCommand=!!parseBuildCommand(question),warehouseCommand=!buildCommand&&!!parseWarehouseCommand(question),composerBlocked=busy||!!draft;
  const stopVoice=useCallback(()=>{
   utteranceRef.current=null;
   if(typeof window!=="undefined")window.speechSynthesis?.cancel();
@@ -79,16 +76,7 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   setSpeech(!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition));
   return()=>{cancelMic();operation.current?.abort();utteranceRef.current=null;window.speechSynthesis?.cancel();};
  },[cancelMic]);
- const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setQuestion("");setHistory([]);setHistoryOpen(false);setDateOpen(false);setDates([]);setDate(null);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
- useEffect(()=>{
-  if(!unlocked)return;
-  const controller=new AbortController();
-  fetch("/api/assistant",{cache:"no-store",signal:controller.signal}).then(async r=>{
-   if(r.status===401){lockLocal("Your session expired. Enter your Management PIN again.");return;}
-   if(r.ok){const data=await r.json();if(!controller.signal.aborted)setDates(Array.isArray(data.dates)?data.dates:[]);}
-  }).catch(()=>{});
-  return()=>controller.abort();
- },[unlocked,lockLocal]);
+ const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setQuestion("");setHistory([]);setHistoryOpen(false);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
  useEffect(()=>{
   // Wait until the answer has rendered and its loading row has disappeared.
   if(busy||draft)return;
@@ -153,10 +141,10 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   if(startSpeech("Voice replies on.",null))setVoiceReplies(true);
  }
  function ask(e:FormEvent){e.preventDefault();const q=normalizeStadiumSpeech(question).trim();if(recognizer.current||q.length<3||operation.current||draft)return;
-  input.current?.blur();stopVoice();setVoiceNote("");setAudioNotice("");setDateOpen(false);
+  input.current?.blur();stopVoice();setVoiceNote("");setAudioNotice("");
   // A short spoken status is triggered by the Ask gesture itself for mobile Safari.
   if(voiceReplies)startSpeech("Checking StadiumOps.",null);
-  void run(async signal=>{const data=await request({action:"ask",question:q,date:date??today,staffingDateMode:date===null?"latest":"selected"},signal);
+  void run(async signal=>{const data=await request({action:"ask",question:q},signal);
    if(data.buildDraft){setDraft({...data.buildDraft,kind:"build",command:q});setQuestion("");setHistoryOpen(false);scrollToAnswer.current=false;if(voiceReplies)startSpeech("Game Day Builds alert prepared. Review the food item and quantity, then confirm.",null);return;}
    if(data.warehouseDraft){setDraft({...data.warehouseDraft,kind:"warehouse",command:q});setQuestion("");setHistoryOpen(false);scrollToAnswer.current=false;if(voiceReplies)startSpeech("Warehouse request prepared. Review the details and confirm before sending.",null);return;}
    if(!data.answer)throw Error("No answer was received. Please try again.");scrollToAnswer.current=true;const turn={id:++turnId.current,question:q,answer:data.answer};setHistory(previous=>[turn,...previous].slice(0,6));setQuestion("");setHistoryOpen(false);if(voiceReplies)speak(turn);});
@@ -204,9 +192,6 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
       {voiceNote&&<div className={s.voiceNote} role="status"><span>{voiceNote}</span><button type="button" onClick={dictate} disabled={busy}><Keyboard size={17}/> Dictate</button></div>}
       <form onSubmit={ask} className={s.form}>
        <label htmlFor="assistant-question">Your Question Or Request</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onChange={e=>setQuestion(e.target.value.slice(0,500))} onBlur={()=>setQuestion(q=>normalizeStadiumSpeech(q))} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={composerBlocked} readOnly={listening}/>{question&&!composerBlocked&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{setQuestion("");setError("");}}><X size={16}/></button>}</div>
-       <div className={s.eventControl}><button className={s.eventButton} type="button" aria-expanded={dateOpen} aria-controls="assistant-event-options" disabled={composerBlocked||listening||actionCommand} onClick={()=>setDateOpen(v=>!v)}><CalendarDays size={19}/><span className={s.eventText}><small>{buildCommand?"Game Day Builds Event":warehouseCommand?"Warehouse Event":dateInQuestion?"Date In Your Question":latestMode?"Latest Staffing Grid":"Event Date"}</small><strong>{actionCommand?"Current Open Event":latestMode&&!latest?"Latest Available Grid":date===null&&!staffingQuestion&&!dateInQuestion?"Automatic":dateLabel(effectiveDate)}</strong>{actionCommand?null:latestMode&&latest?<span>{latest.name}</span>:date===null&&!staffingQuestion&&!dateInQuestion?<span>Uses latest grid for staffing questions</span>:selected&&<span>{selected.name}</span>}</span>{dateOpen?<ChevronDown size={18}/>:<ChevronRight size={18}/>}</button>
-        {dateOpen&&!actionCommand&&!draft&&<div id="assistant-event-options" className={s.eventOptions}><label htmlFor="assistant-date">Choose Date</label><input id="assistant-date" type="date" value={effectiveDate} onChange={e=>{if(e.target.value)setDate(e.target.value);}}/>{dates.length>0&&<><label htmlFor="assistant-event">Uploaded Staffing Events</label><select id="assistant-event" value={selected?effectiveDate:""} onChange={e=>{if(e.target.value){setDate(e.target.value);setDateOpen(false);}}}><option value="">Select an event…</option>{dates.map(d=><option key={d.date} value={d.date}>{dateLabel(d.date)} — {d.name}</option>)}</select></>}<div className={s.dateActions}><button type="button" className={s.textButton} onClick={()=>{setDate(null);setDateOpen(false);}}>Use Automatic</button><button type="button" className={s.dateDone} onClick={()=>setDateOpen(false)}><Check size={16}/> Done</button></div></div>}
-       </div>
        {error&&<div className={s.error} role="alert">{error}</div>}
        <button type="submit" className={s.primary} disabled={composerBlocked||listening||question.trim().length<3}>{busy?<><LoaderCircle className={s.spin} size={20}/> Searching StadiumOps…</>:<>{buildCommand?"Prepare Game Day Build Alert":warehouseCommand?"Prepare Warehouse Request":"Ask StadiumOps"} <ArrowUp size={21}/></>}</button>
        <button type="button" className={s.voiceSwitch} role="switch" aria-checked={voiceReplies} onClick={toggleVoiceReplies} disabled={busy||listening}><Volume2 size={20}/><span>Read Answers Aloud</span><span className={`${s.switchTrack} ${voiceReplies?s.switchOn:""}`} aria-hidden="true"><span/></span><strong>{voiceReplies?"On":"Off"}</strong></button>
