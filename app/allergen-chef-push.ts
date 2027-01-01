@@ -4,7 +4,7 @@ import {put,BlobPreconditionFailedError} from "@vercel/blob";
 import webpush from "web-push";
 import {cleanSubscription,pushKeys} from "./backup-product-push";
 import {readBackupBlobForWrite,pauseBackupRetry} from "./backup-blob-version";
-import {ChefPageError,chefPageNotification,reserveChefPage,chefPageHistory,type ChefPage} from "./allergen-chef-model";
+import {ChefPageError,chefPageNotification,reserveChefPage,chefPageHistory,completeChefPageRecord,parseChefCompletion,type ChefPage} from "./allergen-chef-model";
 
 type Subscription=ReturnType<typeof cleanSubscription>;
 type State={recipient:Subscription|null;pages:ChefPage[]};
@@ -46,6 +46,12 @@ export async function enableChefDemo(subscription:Subscription,replace:boolean){
 }
 export async function disableChefDemo(){
  return mutate(s=>({next:{...s,recipient:null},value:undefined,write:!!s.recipient}));
+}
+export async function completeChefPage(input:ReturnType<typeof parseChefCompletion>){
+ return mutate(s=>{
+  const result=completeChefPageRecord(s.pages,input);
+  return {next:{...s,pages:result.pages},value:result.record,write:result.changed};
+ });
 }
 export async function sendChefPage(page:ChefPage){
  const vapidDetails=pushKeys();

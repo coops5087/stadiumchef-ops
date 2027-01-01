@@ -63,3 +63,19 @@
 .inboxRecordHead{display:flex;justify-content:space-between;gap:8px;align-items:center}.inboxList .chefRecord strong{font-size:19px;color:#ff9eab}.inboxList .chefRecord h2{font-size:18px;line-height:1.25;margin:3px 0 0;font-weight:800;color:#fff}.inboxList .chefRecord .inboxMenu{font-size:12px;color:#bfc1c7}
 .inboxStatus{font-size:11px!important;font-weight:700;padding:5px 8px;border-radius:6px;border:1px solid #907442;background:#35291d;color:#ffd69b;white-space:nowrap}.inboxStatus[data-status=sent]{border-color:#447f5b;background:#173d2a;color:#b6ecc6}.inboxStatus[data-status=failed]{border-color:#b34b5a;background:#4c1b25;color:#ffc0c9}
 .inboxNotes{display:grid;gap:5px;border-top:1px solid #464048;margin:5px 0 2px;padding:10px 0 6px}.inboxNotes small{font-weight:700;color:#d5c2c7!important;font-size:12px!important}.inboxNotes p{font-size:15px!important;line-height:1.5;color:#fff;white-space:pre-wrap}.inboxLock{margin-top:12px;width:100%}.inboxError{margin-top:12px}
+/* Chef Pages: open requests and time-stamped completion history */
+.chefQueueTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border:1px solid #44464c;border-radius:11px;background:#17191d;margin-top:6px}
+.chefQueueTabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 9px;color:#c7c9ce;background:transparent;border:1px solid transparent;border-radius:8px;font:700 15px Arial,Helvetica,sans-serif;cursor:pointer}
+.chefQueueTabs button[aria-pressed=true]{background:linear-gradient(110deg,#6f1c29,#3b151b);border-color:#c1505d;color:#fff}
+.chefQueueTabs button[aria-pressed=true] svg{color:#ff9aa4}.chefQueueTabs button span{border:1px solid #ffffff30;border-radius:6px;padding:3px 6px;font-size:12px;min-width:19px}
+.inboxList .chefRecord[data-completed=true]{border-left-color:#61ba83;background:linear-gradient(140deg,#142b20,#151618 76%)}
+.inboxList .chefRecord[data-completed=true] .inboxRecordHead strong{color:#b9edcb}
+.inboxStatus[data-status=complete]{display:inline-flex;align-items:center;gap:4px;border-color:#43875f;background:#193e2a;color:#c0efd0}
+.inboxStatus[data-status=open]{border-color:#c25c68;background:#50222c;color:#ffb5be}
+.chefFollowup,.chefCompletedDetails{display:grid;gap:9px;border-top:1px solid #464048;margin-top:9px;padding-top:12px}
+.chefFollowup label{font-size:13px;color:#f0f0f3;font-weight:700}.chefFollowup label small{font-size:12px;color:#b9bbc0;font-weight:400}
+.chefFollowup textarea{box-sizing:border-box;width:100%;min-height:84px;padding:11px 12px;border:1px solid #51545b;border-radius:9px;background:#101114;color:#fff;font:400 16px/1.45 Arial,Helvetica,sans-serif;resize:vertical}.chefFollowup textarea:focus{outline:2px solid #f16876;outline-offset:1px}
+.chefCompleteButton{display:flex;gap:8px;justify-content:center;align-items:center;min-height:49px;padding:12px;background:linear-gradient(110deg,#286d45,#175035);border:1px solid #60b983;border-radius:9px;color:#f4fff7;font:700 15px Arial,Helvetica,sans-serif;cursor:pointer}.chefCompleteButton:disabled,.chefQueueTabs button:disabled{opacity:.55;cursor:not-allowed}
+.chefCompletedDetails>small{color:#bbdfc7!important;font-size:12px!important;font-weight:700}.chefCompletedDetails>p{white-space:pre-wrap;line-height:1.5;padding-bottom:3px;color:#eff6f0}
+.chefCompletedTime{display:flex;align-items:center;gap:8px;border-radius:8px;border:1px solid #3a6950;background:#173124;padding:10px;color:#a7e6bd}
+.chefCompletedTime>div{display:flex;flex-direction:column;gap:4px}.chefCompletedTime strong{font-size:12px!important;color:#a7e6bd!important}.chefCompletedTime span{font-size:13px!important;color:#e7f6ec}

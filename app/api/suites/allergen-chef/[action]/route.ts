@@ -2,8 +2,8 @@ import {NextRequest,NextResponse} from "next/server";
 import {sameOrigin} from "../../../../one-sheet-auth";
 import {maintenanceAuthConfigured,verifyMaintenancePin,reserveMaintenanceAttempt,releaseMaintenanceAttempt} from "../../../../maintenance-auth";
 import {CHEF_DEMO_COOKIE,CHEF_DEMO_AGE,newChefDemoSession,validChefDemoSession} from "../../../../allergen-chef-auth";
-import {ChefPageError,parseChefPage} from "../../../../allergen-chef-model";
-import {chefDemoStatus,disableChefDemo,enableChefDemo,sendChefPage} from "../../../../allergen-chef-push";
+import {ChefPageError,parseChefPage,parseChefCompletion} from "../../../../allergen-chef-model";
+import {chefDemoStatus,disableChefDemo,enableChefDemo,sendChefPage,completeChefPage} from "../../../../allergen-chef-push";
 import {cleanSubscription} from "../../../../backup-product-push";
 import {BackupError} from "../../../../backup-product-model";
 
@@ -39,6 +39,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{action:stri
    const r=reply({ok:true});r.cookies.set(CHEF_DEMO_COOKIE,newChefDemoSession(),{...options,maxAge:CHEF_DEMO_AGE});return r;
   }
   if(!authorized(req))return reply({error:"Unlock Management PIN first."},401);
+  if(action==="complete")return reply({ok:true,page:await completeChefPage(parseChefCompletion(body))});
   if(action==="subscribe")return reply({ok:true,...await enableChefDemo(cleanSubscription(body?.subscription),body?.replace===true)});
   if(action==="unsubscribe"){await disableChefDemo();return reply({ok:true});}
   return reply({error:"Not found."},404);

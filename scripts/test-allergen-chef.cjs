@@ -9,7 +9,7 @@ function load(file){
  return mod.exports;
 }
 const {menuEntries}=load(path.resolve("app/suites/menu-allergens/menu-data.ts"));
-const {parseChefPage,reserveChefPage,chefPageNotification,recentChefPages,chefPageHistory,CHEF_HISTORY_LIMIT,CHEF_INBOX_PATH}=load(path.resolve("app/allergen-chef-model.ts"));
+const {parseChefPage,reserveChefPage,chefPageNotification,recentChefPages,chefPageHistory,CHEF_HISTORY_LIMIT,CHEF_INBOX_PATH,parseChefCompletion,completeChefPageRecord,chefPageIsComplete,CHEF_FOLLOWUP_NOTE_MAX}=load(path.resolve("app/allergen-chef-model.ts"));
 const now=Date.now(), input={id:crypto.randomUUID(),itemId:menuEntries[0].id,suite:" S297 ",notes:" Can you confirm the sesame allergy? "};
 const page=parseChefPage(input,now);
 assert.equal(page.suite,"S297");assert.equal(page.itemName,menuEntries[0].name);assert.equal(page.notes,"Can you confirm the sesame allergy?");
@@ -26,6 +26,33 @@ assert.equal(chefPageHistory([old,page]).length,2);
 assert.equal(reserveChefPage([old],page,now).pages.length,2);
 assert.equal(reserveChefPage([old],old,now).newPage,false);
 assert.equal(chefPageHistory(Array.from({length:CHEF_HISTORY_LIMIT+10},(_,i)=>({...page,createdAt:now-i}))).length,CHEF_HISTORY_LIMIT);
+// Completion is independent of push delivery; archive the original request
+// with server-controlled time and optional notes. A retry must not overwrite it.
+const completion=parseChefCompletion({id:page.id,chefNotes:"  Discussed with suite and confirmed next steps.  ",completedAt:1});
+assert.equal(completion.chefNotes,"Discussed with suite and confirmed next steps.");
+assert.equal(chefPageIsComplete(page),false);
+const done=completeChefPageRecord([page,old],completion,now+10000);
+assert.equal(done.changed,true);
+assert.equal(done.record.completedAt,now+10000);
+assert.equal(done.record.chefNotes,completion.chefNotes);
+assert.equal(done.record.notes,page.notes);
+assert.equal(done.record.status,page.status);
+assert.equal(done.pages.filter(chefPageIsComplete).length,1);
+assert.equal(done.pages.filter(p=>!chefPageIsComplete(p)).length,1);
+const twice=completeChefPageRecord(done.pages,{...completion,chefNotes:"Overwrite"},now+20000);
+assert.equal(twice.changed,false);assert.equal(twice.record.completedAt,now+10000);assert.equal(twice.record.chefNotes,completion.chefNotes);
+assert.equal(parseChefCompletion({id:page.id}).chefNotes,"");
+assert.throws(()=>parseChefCompletion({id:page.id,chefNotes:"x".repeat(CHEF_FOLLOWUP_NOTE_MAX+1)}));
+assert.throws(()=>parseChefCompletion({id:page.id,chefNotes:234}));
+assert.throws(()=>parseChefCompletion({id:"bad"}));
+assert.throws(()=>completeChefPageRecord([page],{id:crypto.randomUUID(),chefNotes:""}));
+const archived=Array.from({length:CHEF_HISTORY_LIMIT},(_,i)=>({...done.record,id:crypto.randomUUID(),createdAt:now-i,completedAt:now+10000-i}));
+const retained=chefPageHistory([...archived,old]);
+assert.equal(retained.length,CHEF_HISTORY_LIMIT);
+assert.ok(retained.some(p=>p.id===old.id),"old active page is not pruned to retain history");
+const full=Array.from({length:CHEF_HISTORY_LIMIT},(_,i)=>({...page,id:crypto.randomUUID(),createdAt:now-86400000-i}));
+assert.throws(()=>reserveChefPage(full,{...page,id:crypto.randomUUID()},now),/queue is full/);
+console.log("PASS: chef completions, optional notes, server timestamps, immutable retries, active queue and history retention.");
 const n=chefPageNotification(page);assert.equal(n.title,"Suite S297 · Chef Page (Demo)");assert.equal(n.body,page.itemName+"\n"+page.notes);assert.ok(n.url.endsWith(page.id));assert.equal(n.inboxUrl,CHEF_INBOX_PATH+"?chefPage="+page.id);
 // Every valid suite, menu item and the longest allowed note fit in the
 // outgoing payload without losing the suite or any note text.
