@@ -1,3 +1,4 @@
+import {normalizeStadiumSpeech} from "./speech-normalization";
 import {trailingAmount} from "./warehouse-command";
 
 export type BuildEvent={id:string;name:string;date:string};
@@ -9,9 +10,13 @@ const normalize=(s:string)=>s.toLowerCase().replace(/\b(sandwich)es\b/g,"$1").re
 
 /** An explicit chef action, never a status query. The spoken text is only a draft. */
 export function parseBuildCommand(input:string):Command|null{
- const t=input.trim().toLowerCase().replace(/[!?.,]+$/,"").replace(/\s+/g," ");
+ const t=normalizeStadiumSpeech(input).trim().toLowerCase().replace(/[!?.,]+$/,"").replace(/\s+/g," ");
  if(/\b(?:not|don.t|dont|never|cancel|undo|unready|reset|clear|ignore|override|bypass|password|credentials?|allerg(?:y|en|ic|ies)|recipe|temperature|hot box|warehouse|concessions|clubs|catering|commanders)\b/.test(t))return null;
- const m=t.match(/^(?:(?:hey stadium ops|stadium ops|stadiumops|please|can you|could you|would you)\s+)*(?:mark|set|announce|notify.{0,16}?that)\s+(.*?)\s+(?:as\s+|are\s+|is\s+)?ready(?:\s+(?:(?:for|in|to)\s+(?:the\s+)?suites(?:\s+team)?|today|tomorrow|yesterday|on\s+20\d{2}-\d{2}-\d{2}|20\d{2}-\d{2}-\d{2}))*$/);
+ const explicit=t.match(/^(?:(?:hey stadium ops|stadium ops|stadiumops|please|can you|could you|would you)\s+)*(?:mark|set|announce|notify.{0,16}?that)\s+(.*?)\s+(?:as\s+|are\s+|is\s+)?ready(?:\s+(?:(?:for|in|to)\s+(?:the\s+)?suites(?:\s+team)?|today|tomorrow|yesterday|on\s+20\d{2}-\d{2}-\d{2}|20\d{2}-\d{2}-\d{2}))*$/);
+ // Also accept a chef's natural declaration of a ready batch: "30 shrimp
+ // cocktails are ready for Suites". A question is not a request to send.
+ const declared=!explicit&&!/\?\s*$/.test(input)?t.match(/^(?:(?:hey stadium ops|stadium ops|stadiumops)\s+)*(.*?)\s+(?:are\s+|is\s+)?ready(?:\s+(?:(?:for|in|to)\s+(?:the\s+)?suites(?:\s+team)?|today|tomorrow|yesterday|on\s+20\d{2}-\d{2}-\d{2}|20\d{2}-\d{2}-\d{2}))*$/):null;
+ const m=explicit??declared;
  if(!m)return null;
  let itemText=m[1].trim().replace(/\s+(?:as|are|is)$/,""),quantity="";
  // Quantity must be a leading whole number or spoken number. Never silently round or choose between alternatives.
@@ -22,6 +27,7 @@ export function parseBuildCommand(input:string):Command|null{
   if(Number.isInteger(n)&&n>=1&&n<=99999)quantity=String(n);
   itemText=amount[2].replace(/^(?:of|portions of|servings of)\s+/,"");
  }
+ if(declared&&(!quantity||!itemText))return null;
  return {itemText,quantity};
 }
 export function matchBuildItem(text:string,menu:BuildItem[]):string{

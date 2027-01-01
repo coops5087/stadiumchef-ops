@@ -6,6 +6,7 @@ import {examples,localIntent,questionEventDate,type Answer} from "./model";
 import {parseWarehouseCommand,type WarehouseDraft,type WarehouseFields} from "./warehouse-command";
 import WarehouseReview from "./warehouse-review";
 import BuildReview from "./build-review";
+import {normalizeStadiumSpeech} from "./speech-normalization";
 import {parseBuildCommand,type BuildDraft,type BuildReceipt} from "./build-command";
 import {BACKUP_FULFILLMENT_PATH,type BackupReceipt} from "../backup-product-types";
 import {recordOpsTask} from "../analytics-client";
@@ -122,7 +123,7 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   try{
    const r=new Ctor();recognizer.current=r;r.lang="en-US";r.continuous=false;r.interimResults=true;
    const finish=()=>{if(recognizer.current!==r)return;cancelMic();setMicState("idle");};
-   r.onresult=e=>{if(recognizer.current!==r)return;const text=Array.from(e.results).map(x=>x[0].transcript).join(" ").trim();if(text){received=true;setQuestion(text.slice(0,500));}};
+   r.onresult=e=>{if(recognizer.current!==r)return;const text=Array.from(e.results).map(x=>x[0].transcript).join(" ").trim();if(text){received=true;setQuestion(normalizeStadiumSpeech(text).slice(0,500));}};
    r.onerror=e=>{if(recognizer.current!==r)return;finish();if(e.error!=="aborted")setVoiceNote(e.error==="no-speech"?"No speech detected. Try again or use keyboard dictation.":"Voice recognition is unavailable. Use keyboard dictation instead.");};
    r.onend=()=>{if(recognizer.current!==r)return;finish();if(!received)setVoiceNote("No speech detected. Tap to try again.");};
    setMicState("listening");r.start();
@@ -151,7 +152,7 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
   // Start playback directly in the tap gesture, which helps unlock iOS audio.
   if(startSpeech("Voice replies on.",null))setVoiceReplies(true);
  }
- function ask(e:FormEvent){e.preventDefault();const q=question.trim();if(recognizer.current||q.length<3||operation.current||draft)return;
+ function ask(e:FormEvent){e.preventDefault();const q=normalizeStadiumSpeech(question).trim();if(recognizer.current||q.length<3||operation.current||draft)return;
   input.current?.blur();stopVoice();setVoiceNote("");setAudioNotice("");setDateOpen(false);
   // A short spoken status is triggered by the Ask gesture itself for mobile Safari.
   if(voiceReplies)startSpeech("Checking StadiumOps.",null);
@@ -202,7 +203,7 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
       </div>
       {voiceNote&&<div className={s.voiceNote} role="status"><span>{voiceNote}</span><button type="button" onClick={dictate} disabled={busy}><Keyboard size={17}/> Dictate</button></div>}
       <form onSubmit={ask} className={s.form}>
-       <label htmlFor="assistant-question">Your Question Or Request</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onChange={e=>setQuestion(e.target.value.slice(0,500))} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={composerBlocked} readOnly={listening}/>{question&&!composerBlocked&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{setQuestion("");setError("");}}><X size={16}/></button>}</div>
+       <label htmlFor="assistant-question">Your Question Or Request</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onChange={e=>setQuestion(e.target.value.slice(0,500))} onBlur={()=>setQuestion(q=>normalizeStadiumSpeech(q))} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={composerBlocked} readOnly={listening}/>{question&&!composerBlocked&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{setQuestion("");setError("");}}><X size={16}/></button>}</div>
        <div className={s.eventControl}><button className={s.eventButton} type="button" aria-expanded={dateOpen} aria-controls="assistant-event-options" disabled={composerBlocked||listening||actionCommand} onClick={()=>setDateOpen(v=>!v)}><CalendarDays size={19}/><span className={s.eventText}><small>{buildCommand?"Game Day Builds Event":warehouseCommand?"Warehouse Event":dateInQuestion?"Date In Your Question":latestMode?"Latest Staffing Grid":"Event Date"}</small><strong>{actionCommand?"Current Open Event":latestMode&&!latest?"Latest Available Grid":date===null&&!staffingQuestion&&!dateInQuestion?"Automatic":dateLabel(effectiveDate)}</strong>{actionCommand?null:latestMode&&latest?<span>{latest.name}</span>:date===null&&!staffingQuestion&&!dateInQuestion?<span>Uses latest grid for staffing questions</span>:selected&&<span>{selected.name}</span>}</span>{dateOpen?<ChevronDown size={18}/>:<ChevronRight size={18}/>}</button>
         {dateOpen&&!actionCommand&&!draft&&<div id="assistant-event-options" className={s.eventOptions}><label htmlFor="assistant-date">Choose Date</label><input id="assistant-date" type="date" value={effectiveDate} onChange={e=>{if(e.target.value)setDate(e.target.value);}}/>{dates.length>0&&<><label htmlFor="assistant-event">Uploaded Staffing Events</label><select id="assistant-event" value={selected?effectiveDate:""} onChange={e=>{if(e.target.value){setDate(e.target.value);setDateOpen(false);}}}><option value="">Select an event…</option>{dates.map(d=><option key={d.date} value={d.date}>{dateLabel(d.date)} — {d.name}</option>)}</select></>}<div className={s.dateActions}><button type="button" className={s.textButton} onClick={()=>{setDate(null);setDateOpen(false);}}>Use Automatic</button><button type="button" className={s.dateDone} onClick={()=>setDateOpen(false)}><Check size={16}/> Done</button></div></div>}
        </div>
