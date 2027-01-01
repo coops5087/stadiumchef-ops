@@ -18,8 +18,8 @@ type Turn={id:number;question:string;answer:Answer};
 type EventOption={date:string;name:string};
 type MicState="idle"|"listening"|"finishing";
 const suggested=[
- {label:"Voice Game Day Build Alert",question:"Mark 30 shrimp cocktails ready for Suites",icon:BellRing},
  {label:"Voice Warehouse Request",question:"Send five cases of chicken wings to 115 West Nest",icon:PackageCheck},
+ {label:"Voice Game Day Build Alert",question:"Mark 30 shrimp cocktails ready for Suites",icon:BellRing},
  {label:"Staffing By Stand",question:examples[0],icon:Users},
  {label:"Warehouse Status",question:examples[1],icon:Truck},
  {label:"Game Day Builds",question:examples[2],icon:ClipboardCheck},
