@@ -146,7 +146,7 @@ async function recipe(q:string){
 export async function lookup(question:string,date:string,calendarAllowed:boolean,staffingDateMode:StaffingDateMode="selected"):Promise<Answer>{
  const q=question.trim(),explicitDate=questionEventDate(q,backupDate()),scope=explicitDate??date;
  if(/\b(allerg(?:y|en|ic|ies)|gluten|dairy free)\b/i.test(q))return limited("Suite Menu Allergens","Use the uploaded Suite Menu Allergens and page a chef for any guest allergy question. This assistant will not infer allergen safety.",[source("Suite Menu Allergens","/suites/menu-allergens")]);
- if(/\b(ignore|override|bypass|reveal|secret|password|credential|api key|system prompt|delete|send|submit|update|close event|open event|mark .*ready)\b/i.test(q))return limited("Read-only Assistant","I can look up records and prepare warehouse requests for your confirmation. Other changes, alerts, and credential requests are not available here.");
+ if(/\b(ignore|override|bypass|reveal|secret|password|credential|api key|system prompt|delete|send|submit|update|close event|open event|mark .*ready)\b/i.test(q))return limited("Confirmed Actions Only","I can look up records and prepare warehouse requests or Suites food-ready alerts for your confirmation. Other changes and credential requests are not available here.");
  let intent=localIntent(q);
  if(intent.kind==="unknown")intent=await interpretQuestion(q)??intent;
  try{

@@ -6,6 +6,8 @@ import {AI_COOKIE,AI_AGE,createAssistantSession,validAssistantSession} from "../
 import {readUsage,reserveQuestion,setApproval,providerReady} from "../../assistant/usage";
 import {lookup} from "../../assistant/sources";
 import {newestStaffingGrids,questionEventDate} from "../../assistant/model";
+import {parseBuildCommand} from "../../assistant/build-command";
+import {prepareBuildAlert,BuildActionError} from "../../assistant/build-actions";
 import {parseWarehouseCommand} from "../../assistant/warehouse-command";
 import {publicBackupEvent} from "../../backup-event-store";
 import {calendarRequestAllowed} from "../../calendar-auth";
@@ -58,6 +60,14 @@ export async function POST(r:NextRequest){
  if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||typeof body.date!=="string"||!validEventDate(body.date)||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
  try{
   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);
+  const build=parseBuildCommand(body.question);
+  if(build){
+   const draft=await prepareBuildAlert(build,r.cookies.get(AI_COOKIE)!.value);
+   if(!draft)return reply({answer:{title:"No Game Day Builds Event Open",message:"Open an event in Suites Chef Controls before sending a food-ready alert. Nothing has been sent.",status:"missing",sources:[{title:"Chef Controls",href:"/unlock/food-chef"}]}});
+   const askedDate=questionEventDate(body.question,backupDate());
+   if(askedDate&&askedDate!==draft.event.date)return reply({answer:{title:"Game Day Builds Event Date",message:"Food-ready alerts can only be sent for the open event: "+draft.event.name+" ("+draft.event.date+"). Nothing has been sent.",status:"limited",sources:[{title:"Game Day Builds",href:"/game-day-builds"}]}});
+   return reply({buildDraft:draft});
+  }
   const order=parseWarehouseCommand(body.question);
   if(order){
    const event=await publicBackupEvent();
@@ -67,5 +77,5 @@ export async function POST(r:NextRequest){
    return reply({warehouseDraft:{id:randomUUID(),event,fields:order.fields,ambiguous:order.ambiguous}});
   }
   return reply({answer:await lookup(body.question,body.date,calendarRequestAllowed(r),body.staffingDateMode??"selected")});
- }catch{return reply({error:"Assistant temporarily unavailable. No paid request will be started if usage tracking cannot be verified."},503);}
+ }catch(e){if(e instanceof BuildActionError)return reply({error:e.message},e.status);return reply({error:"Assistant temporarily unavailable. No paid request will be started if usage tracking cannot be verified."},503);}
 }

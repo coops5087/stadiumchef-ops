@@ -185,3 +185,9 @@
 
 .suggestionGrid .warehouseSuggestion {grid-column:1/-1;min-height:52px;background:linear-gradient(110deg,#432027,#25191d);border-color:#78434c;color:#fff;}
 .suggestionGrid .warehouseSuggestion > svg {color:#ffa2ac;}
+
+.buildAlready { color:#f0c384; border:1px solid #775b39; background:#30271c; padding:10px 12px; border-radius:9px; margin:0; font-size:13px; line-height:1.45; }
+.buildPreview { display:grid; gap:7px; background:#191b20; border:1px solid #474952; padding:13px; border-radius:11px; margin-top:4px; overflow-wrap:anywhere; }
+.buildPreview>div { display:flex; align-items:center; gap:7px; color:#f4a1ab; font-size:12px; }
+.buildPreview>b { color:#f6f6f8; font-size:15px; }
+.buildPreview>p { color:#d3d5da; font-size:14px; margin:0; }
