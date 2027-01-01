@@ -97,9 +97,17 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
  }
  function unlock(e:FormEvent){e.preventDefault();if(pin.length!==4)return;void run(async signal=>{try{await request({action:"login",pin},signal);pinInput.current?.blur();setPin("");setUnlocked(true);}catch(e){setPin("");throw e;}});}
  function logout(){if(operation.current||actionBusy)return;cancelMic();setMicState("idle");stopVoice();void run(async signal=>{await request({action:"logout"},signal);lockLocal();});}
- function dictate(){setVoiceNote("Use the microphone on your iPhone keyboard, or type your question.");input.current?.focus();}
+ // Only an intentional tap/focus on the textarea can open the keyboard.
+ function dictate(){input.current?.blur();setVoiceNote("Tap the question box to type or use the microphone on your keyboard.");}
+ function beginEditing(){
+  // Stop accepting speech results before any manual correction. Keep the current transcript.
+  if(recognizer.current){cancelMic();setMicState("idle");}
+  setVoiceNote("");
+ }
+ function editQuestion(value:string){beginEditing();setQuestion(value.slice(0,500));setError("");}
  function listen(){
   if(operation.current||draft)return;
+  input.current?.blur();
   if(recognizer.current){
    const r=recognizer.current;if(micState==="finishing")return;
    setMicState("finishing");clearTimers();try{r.stop();}catch{cancelMic();setMicState("idle");return;}
@@ -107,16 +115,16 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
   }
   const Ctor=(window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition;
   if(!Ctor){dictate();return;}
-  input.current?.blur();stopVoice();setVoiceNote("");setError("");let received=false;
+  stopVoice();setVoiceNote("");setError("");let received=false;
   try{
    const r=new Ctor();recognizer.current=r;r.lang="en-US";r.continuous=false;r.interimResults=true;
    const finish=()=>{if(recognizer.current!==r)return;cancelMic();setMicState("idle");};
    r.onresult=e=>{if(recognizer.current!==r)return;const text=Array.from(e.results).map(x=>x[0].transcript).join(" ").trim();if(text){received=true;setQuestion(normalizeStadiumSpeech(text).slice(0,500));}};
-   r.onerror=e=>{if(recognizer.current!==r)return;finish();if(e.error!=="aborted")setVoiceNote(e.error==="no-speech"?"No speech detected. Try again or use keyboard dictation.":"Voice recognition is unavailable. Use keyboard dictation instead.");};
+   r.onerror=e=>{if(recognizer.current!==r)return;finish();if(e.error!=="aborted")setVoiceNote(e.error==="no-speech"?"No speech detected. Try again, or tap the question box to type or dictate.":"Voice recognition is unavailable. Tap the question box to type or use your keyboard microphone.");};
    r.onend=()=>{if(recognizer.current!==r)return;finish();if(!received)setVoiceNote("No speech detected. Tap to try again.");};
    setMicState("listening");r.start();
    if(recognizer.current===r)recordTimer.current=setTimeout(()=>{if(recognizer.current!==r)return;setMicState("finishing");try{r.stop();}catch{finish();return;}stopTimer.current=setTimeout(finish,1800);},20000);
-  }catch{cancelMic();setMicState("idle");setVoiceNote("Voice recognition is unavailable. Use keyboard dictation instead.");}
+  }catch{cancelMic();setMicState("idle");setVoiceNote("Voice recognition is unavailable. Tap the question box to type or use your keyboard microphone.");}
  }
  function startSpeech(content:string,id:number|null){
   if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
@@ -149,7 +157,7 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
    if(data.warehouseDraft){setDraft({...data.warehouseDraft,kind:"warehouse",command:q});setQuestion("");setHistoryOpen(false);scrollToAnswer.current=false;if(voiceReplies)startSpeech("Warehouse request prepared. Review the details and confirm before sending.",null);return;}
    if(!data.answer)throw Error("No answer was received. Please try again.");scrollToAnswer.current=true;const turn={id:++turnId.current,question:q,answer:data.answer};setHistory(previous=>[turn,...previous].slice(0,6));setQuestion("");setHistoryOpen(false);if(voiceReplies)speak(turn);});
  }
- function pickQuestion(q:string){if(operation.current||recognizer.current||draft)return;setQuestion(q);setError("");setVoiceNote("");input.current?.scrollIntoView({block:"nearest",behavior:"instant"});}
+ function pickQuestion(q:string){if(operation.current||recognizer.current||draft)return;input.current?.blur();setQuestion(q);setError("");setVoiceNote("");input.current?.scrollIntoView({block:"nearest",behavior:"instant"});}
  function warehouseSent(receipt:BackupReceipt,fields:WarehouseFields){
   const q=draft?.command??"Warehouse request";
   setLastRequester(fields.requester);setDraft(null);setActionBusy(false);recordOpsTask("warehouse-request");
@@ -186,12 +194,12 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
      <section className={s.composer}>
       <div className={s.context}><ShieldCheck size={17}/><span>Mercedes-Benz Stadium</span><span className={s.contextDivider}/><span>Confirmed Actions Only</span></div>
       <div className={s.voiceArea}>
-       <button type="button" className={`${s.mic} ${listening?s.recording:""}`} aria-label={listening?"Stop voice recording":speech===false?"Use keyboard dictation":"Start voice question"} aria-pressed={listening} onClick={listen} disabled={composerBlocked||micState==="finishing"}>{micState==="finishing"?<LoaderCircle size={27} className={s.spin}/>:listening?<Square fill="currentColor" size={24}/>:speech===false?<Keyboard size={31}/>:<Mic size={33}/>}</button>
-       <div className={s.voiceText}><h2>{micState==="finishing"?"Finishing…":listening?"Listening…":speech===false?"Use Voice Dictation":"Tap To Speak"}</h2><p>{listening?"Tap again when finished.":speech===false?"Use your keyboard microphone.":"Ask a question, request product or send a food-ready alert."}</p></div>
+       <button type="button" className={`${s.mic} ${listening?s.recording:""}`} aria-label={listening?"Stop voice recording":speech===false?"Voice dictation instructions":"Start voice question"} aria-pressed={listening} onClick={listen} disabled={composerBlocked||micState==="finishing"}>{micState==="finishing"?<LoaderCircle size={27} className={s.spin}/>:listening?<Square fill="currentColor" size={24}/>:speech===false?<Keyboard size={31}/>:<Mic size={33}/>}</button>
+       <div className={s.voiceText}><h2>{micState==="finishing"?"Finishing…":listening?"Listening…":speech===false?"Use Voice Dictation":"Tap To Speak"}</h2><p>{listening?"Tap again when finished.":speech===false?"Tap the question box to type or use your keyboard microphone.":"Ask a question, request product or send a food-ready alert."}</p></div>
       </div>
-      {voiceNote&&<div className={s.voiceNote} role="status"><span>{voiceNote}</span><button type="button" onClick={dictate} disabled={busy}><Keyboard size={17}/> Dictate</button></div>}
+      {voiceNote&&<div className={s.voiceNote} role="status">{voiceNote}</div>}
       <form onSubmit={ask} className={s.form}>
-       <label htmlFor="assistant-question">Your Question Or Request</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onChange={e=>setQuestion(e.target.value.slice(0,500))} onBlur={()=>setQuestion(q=>normalizeStadiumSpeech(q))} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={composerBlocked} readOnly={listening}/>{question&&!composerBlocked&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{setQuestion("");setError("");}}><X size={16}/></button>}</div>
+       <label htmlFor="assistant-question">Your Question Or Request</label><div className={s.textField}><textarea id="assistant-question" ref={input} value={question} onFocus={beginEditing} onChange={e=>editQuestion(e.target.value)} placeholder="Who is working in stand 133?" rows={3} maxLength={500} disabled={composerBlocked}/>{question&&!composerBlocked&&!listening&&<button type="button" className={s.clear} aria-label="Clear question" onClick={()=>{input.current?.blur();setQuestion("");setError("");}}><X size={16}/></button>}</div>
        {error&&<div className={s.error} role="alert">{error}</div>}
        <button type="submit" className={s.primary} disabled={composerBlocked||listening||question.trim().length<3}>{busy?<><LoaderCircle className={s.spin} size={20}/> Searching StadiumOps…</>:<>{buildCommand?"Prepare Game Day Build Alert":warehouseCommand?"Prepare Warehouse Request":"Ask StadiumOps"} <ArrowUp size={21}/></>}</button>
        <button type="button" className={s.voiceSwitch} role="switch" aria-checked={voiceReplies} onClick={toggleVoiceReplies} disabled={busy||listening}><Volume2 size={20}/><span>Read Answers Aloud</span><span className={`${s.switchTrack} ${voiceReplies?s.switchOn:""}`} aria-hidden="true"><span/></span><strong>{voiceReplies?"On":"Off"}</strong></button>
