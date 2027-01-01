@@ -15,7 +15,7 @@ function safeTarget(value){
 }
 self.addEventListener("push",event=>{
  let p={};try{p=event.data?.json()||{};}catch{}
- event.waitUntil(self.registration.showNotification(typeof p.title==="string"?p.title.slice(0,120):"Demo · Chef Requested",{
+ event.waitUntil(self.registration.showNotification(typeof p.title==="string"?p.title.slice(0,120):"FOOD ALLERGY ALERT",{
   body:typeof p.body==="string"?p.body.slice(0,1000):"Open Chef Pages to review the request.",
   tag:typeof p.tag==="string"?p.tag.slice(0,100):"allergen-chef",icon:"/pwa-icon/192",badge:"/pwa-icon/192",data:{url:safeTarget(p.inboxUrl||p.url)}
  }));

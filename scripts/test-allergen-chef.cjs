@@ -53,14 +53,14 @@ assert.ok(retained.some(p=>p.id===old.id),"old active page is not pruned to reta
 const full=Array.from({length:CHEF_HISTORY_LIMIT},(_,i)=>({...page,id:crypto.randomUUID(),createdAt:now-86400000-i}));
 assert.throws(()=>reserveChefPage(full,{...page,id:crypto.randomUUID()},now),/queue is full/);
 console.log("PASS: chef completions, optional notes, server timestamps, immutable retries, active queue and history retention.");
-const n=chefPageNotification(page);assert.equal(n.title,"Suite S297 · Chef Page (Demo)");assert.equal(n.body,page.itemName+"\n"+page.notes);assert.ok(n.url.endsWith(page.id));assert.equal(n.inboxUrl,CHEF_INBOX_PATH+"?chefPage="+page.id);
+const n=chefPageNotification(page);assert.equal(n.title,"FOOD ALLERGY ALERT");assert.equal(n.body,"Suite S297 · Demo\n"+page.itemName+"\n"+page.notes);assert.ok(n.url.endsWith(page.id));assert.equal(n.inboxUrl,CHEF_INBOX_PATH+"?chefPage="+page.id);
 // Every valid suite, menu item and the longest allowed note fit in the
 // outgoing payload without losing the suite or any note text.
 for(const entry of menuEntries){
  const p=parseChefPage({...input,itemId:entry.id,suite:"1234567890123456",notes:"x".repeat(300)},now);
  const payload=chefPageNotification(p);
- assert.ok(payload.title.startsWith("Suite "+p.suite+" ·"));
- assert.equal(payload.body,entry.name+"\n"+p.notes);
+ assert.equal(payload.title,"FOOD ALLERGY ALERT");
+ assert.equal(payload.body,"Suite "+p.suite+" · Demo\n"+entry.name+"\n"+p.notes);
  assert.ok(payload.body.length<=1000);
 }
 const {newChefDemoSession,validChefDemoSession,CHEF_DEMO_AGE}=load(path.resolve("app/allergen-chef-auth.ts"));

@@ -59,6 +59,6 @@ export function reserveChefPage(pages:ChefPage[],page:ChefPage,now=Date.now()){
  return {pages:chefPageHistory([page,...history]),record:page,newPage:true};
 }
 export function chefPageNotification(p:ChefPage){
- // Suite number comes first because iOS may ellipsize notification titles.
- return {title:"Suite "+p.suite+" · Chef Page (Demo)",body:p.itemName+"\n"+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id),inboxUrl:CHEF_INBOX_PATH+"?chefPage="+encodeURIComponent(p.id)};
+ // Keep the requested headline short and the suite number first in the body.
+ return {title:"FOOD ALLERGY ALERT",body:"Suite "+p.suite+" · Demo\n"+p.itemName+"\n"+p.notes,tag:"allergen-chef-"+p.id,url:CHEF_PAGE_PATH+"?chefPage="+encodeURIComponent(p.id),inboxUrl:CHEF_INBOX_PATH+"?chefPage="+encodeURIComponent(p.id)};
 }
