@@ -31,6 +31,19 @@ async function request(payload:object,signal:AbortSignal){
 }
 const failure=(e:unknown)=>e instanceof DOMException&&e.name==="AbortError"?"The search took too long. Please try again.":e instanceof TypeError?"Unable to connect. Check your connection and try again.":e instanceof Error?e.message:"Unable to connect. Please try again.";
 
+// Staffing voice answers use the names from verified assignment rows, not document metadata.
+function staffingSpeech(a:Answer):string|null{
+ if(a.status!=="found"||!/^Stand\s+\d{3}[a-z]?\s+·\s+Staffing$/i.test(a.title))return null;
+ const groups=(a.sections||[]).filter(group=>/^\d+\s*\|/.test(group.title)).map(group=>{
+  const label=group.title.replace(/^\d+\s*\|\s*/,"").replace(/\s*·\s*Page\s+\d+\s*$/i,"").trim();
+  const names=group.lines.filter(line=>/^\d+\s+\S/.test(line)).map(line=>line.replace(/^\d+\s+/,"").replace(/\s+(?:Levy|WF|WorkForce|InstaWork|Wonolo)\s*$/i,"").replace(/\*/g,"").trim()).filter(name=>name&&/[A-Za-z\u00C0-\uFFFF]/.test(name));
+  return {label,names};
+ }).filter(group=>group.names.length>0);
+ if(!groups.length)return "Open the matching staffing grid to confirm the assignments.";
+ // If a stand number occurs at multiple stations or shifts, keep the brief station label.
+ return groups.map(group=>(groups.length>1?group.label+": ":"")+group.names.join("; ")).join(". ");
+}
+
 export default function Workspace({authenticated,today}:{authenticated:boolean;today:string}){
  const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[date,setDate]=useState<string|null>(null),[dates,setDates]=useState<EventOption[]>([]),[dateOpen,setDateOpen]=useState(false),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
  const recognizer=useRef<SpeechRecognizer|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|null>(null),answerRef=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),pinInput=useRef<HTMLInputElement>(null),operation=useRef<AbortController|null>(null),turnId=useRef(0),utteranceRef=useRef<SpeechSynthesisUtterance|null>(null),scrollToAnswer=useRef(false);
@@ -111,7 +124,7 @@ export default function Workspace({authenticated,today}:{authenticated:boolean;t
  function speak(turn:Turn){
   if(speaking===turn.id){stopVoice();return;}
   const a=turn.answer;
-  const content=[a.title,a.message,...(a.sections||[]).flatMap(group=>[group.title,...group.lines.slice(0,15)])].join(". ").slice(0,1800);
+  const content=staffingSpeech(a)??[a.title,a.message,...(a.sections||[]).flatMap(group=>[group.title,...group.lines.slice(0,15)])].join(". ").slice(0,1800);
   startSpeech(content,turn.id);
  }
  function toggleVoiceReplies(){
