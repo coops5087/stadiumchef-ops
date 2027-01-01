@@ -5,6 +5,7 @@ import { ArrowLeft, Search, X, ChevronRight, ChevronDown, BookOpen, CookingPot, 
 import { menuCategories, menuEntries, matchesMenu, type MenuEntry, type MenuCategory } from "./menu-data";
 import { allergenSummary } from "./allergen-summary";
 import styles from "./allergens.module.css";
+import {ChefPageForm,ChefDemoAlerts} from "./chef-pager";
 
 function AllergenDetails({entry}:{entry:MenuEntry}) {
   const {listed,verify,note}=allergenSummary(entry);
@@ -18,6 +19,7 @@ function AllergenDetails({entry}:{entry:MenuEntry}) {
       <div className={styles.pills}>{verify.map(a=><span key={a} className={styles.checkPill}>{a}</span>)}</div>
     </div>}
     {note&&<p className={styles.compactNote}>{note}</p>}
+    <ChefPageForm entry={entry}/>
   </div>;
 }
 
@@ -55,6 +57,7 @@ export default function SuiteMenuAllergens(){
         <div><h1>Suite Menu Allergens</h1><p>2026 MLS + NFL Menus</p></div>
       </div>
       <p className={styles.legend}>Unlisted allergens are unverified. Confirm allergies with Culinary.</p>
+      <ChefDemoAlerts/>
       <div className={styles.searchArea}>
         <label className={styles.searchLabel} htmlFor="menu-search">Find A Menu Item</label>
         <div className={styles.searchBox}><Search size={22} aria-hidden="true"/><input id="menu-search" type="search" autoComplete="off" placeholder="Search MLS + NFL menu items..." value={query} onChange={e=>changeSearch(e.target.value)}/>{query&&<button type="button" onClick={()=>changeSearch("")} aria-label="Clear search"><X size={21}/></button>}</div>

@@ -1,0 +1,32 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),ts=require("typescript"),path=require("node:path"),crypto=require("node:crypto");
+const cache=new Map();
+function load(file){
+ if(cache.has(file))return cache.get(file).exports;
+ const mod={exports:{}};cache.set(file,mod);
+ const code=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ new Function("module","exports","require",code)(mod,mod.exports,name=>name==="server-only"?{}:name.startsWith(".")?load(path.resolve(path.dirname(file),name+".ts")):require(name));
+ return mod.exports;
+}
+const {menuEntries}=load(path.resolve("app/suites/menu-allergens/menu-data.ts"));
+const {parseChefPage,reserveChefPage,chefPageNotification,recentChefPages}=load(path.resolve("app/allergen-chef-model.ts"));
+const now=Date.now(), input={id:crypto.randomUUID(),itemId:menuEntries[0].id,suite:" S297 ",notes:" Can you confirm the sesame allergy? "};
+const page=parseChefPage(input,now);
+assert.equal(page.suite,"S297");assert.equal(page.itemName,menuEntries[0].name);assert.equal(page.notes,"Can you confirm the sesame allergy?");
+for(const invalid of [{id:"bad"},{itemId:"bad"},{suite:""},{suite:"<evil>"},{notes:" "},{notes:"x".repeat(301)}])assert.throws(()=>parseChefPage({...input,...invalid},now));
+for(const entry of menuEntries)assert.equal(parseChefPage({...input,itemId:entry.id},now).itemName,entry.name);
+const r=reserveChefPage([],page,now);assert.equal(r.newPage,true);assert.equal(r.pages.length,1);
+assert.equal(reserveChefPage(r.pages,page,now).newPage,false);
+assert.throws(()=>reserveChefPage(r.pages,{...page,notes:"Changed"},now));
+assert.throws(()=>reserveChefPage(r.pages,{...page,id:crypto.randomUUID()},now));
+assert.equal(reserveChefPage(r.pages,{...page,id:crypto.randomUUID(),createdAt:now+3000},now+3000).newPage,true);
+assert.equal(recentChefPages(r.pages,now+86400001).length,0);
+const n=chefPageNotification(page);assert.match(n.title,/Demo.*S297/);assert.ok(n.body.includes(page.itemName)&&n.body.includes(page.notes));assert.ok(n.url.endsWith(page.id));
+const {newChefDemoSession,validChefDemoSession,CHEF_DEMO_AGE}=load(path.resolve("app/allergen-chef-auth.ts"));
+process.env.MAINTENANCE_MANAGER_AUTH=JSON.stringify({signingKey:crypto.randomBytes(32).toString("base64url")});
+const token=newChefDemoSession(now);
+assert.equal(validChefDemoSession(token,now),true);
+assert.equal(validChefDemoSession(token,now+(CHEF_DEMO_AGE+1)*1000),false);
+assert.equal(validChefDemoSession(token.slice(0,-1)+(token.endsWith("A")?"B":"A"),now),false);
+assert.equal(validChefDemoSession(undefined,now),false);
+console.log("PASS: all "+menuEntries.length+" menu items page correctly; validation, idempotency, throttling, notification payload, signed management sessions.");

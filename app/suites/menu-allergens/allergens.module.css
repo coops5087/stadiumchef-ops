@@ -44,3 +44,14 @@
 .detailSection{margin-top:12px}.detailSection h3{font-size:12px;color:#dbdce0;line-height:1.3;margin:0 0 7px}
 .pills{gap:6px}.pills>span{font-size:14px;font-weight:700;padding:7px 10px;line-height:1.2}
 .compactNote{color:#d1c4b2;font-size:12px;line-height:1.4;margin:10px 0 0}
+/* Isolated demo paging controls */
+.chefForm{margin-top:15px;display:grid;gap:10px}
+.chefPageButton,.chefHeader,.chefPrimary,.chefSecondary,.chefSmallButton{font:700 14px Arial,Helvetica,sans-serif;cursor:pointer;color:#fff;display:flex;align-items:center;gap:9px;justify-content:center;border-radius:9px;min-height:44px;padding:10px 12px}
+.chefPageButton{background:linear-gradient(110deg,#7b1926,#3a171e);border:1px solid #c55763;color:#fff;justify-content:flex-start;width:100%}.chefPageButton>svg,.chefHeader>svg{color:#ff99a4;flex-shrink:0}.chefPageButton span,.chefHeader strong{flex:1;text-align:left}.chefPageButton small{color:#ffccd1;font-size:11px}
+.chefFields{display:grid;gap:12px}.chefFields label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#e9e9ee}
+.chefFields input,.chefFields textarea{font:400 16px Arial,Helvetica,sans-serif;color:#fff;background:#101114;border:1px solid #595a61;border-radius:8px;padding:11px 12px;min-height:44px;width:100%;box-sizing:border-box;resize:vertical}.chefFields input:focus,.chefFields textarea:focus{outline:2px solid #ef6877;outline-offset:1px}
+.chefPrimary{background:linear-gradient(110deg,#c92c3b,#8c1725);border:1px solid #f16b78;width:100%}.chefSecondary,.chefSmallButton{border:1px solid #4b5057;background:#202328;color:#e7e8eb}.chefSmallButton{min-width:44px;padding:0}
+.chefPrimary:disabled,.chefSecondary:disabled,.chefSmallButton:disabled{opacity:.55;cursor:not-allowed}
+.chefHelp,.chefSuccess,.chefError{font-size:12px;line-height:1.5;margin:0;color:#c5c9cf;overflow-wrap:anywhere}.chefSuccess,.chefError{padding:9px 10px;border-radius:7px;font-size:13px}.chefSuccess{background:#173a2b;border:1px solid #397d59;color:#b2e8c8}.chefError{background:#3f1b25;border:1px solid #91404d;color:#ffccd3}
+.chefPanel{margin-top:13px;border:1px solid #49484e;border-radius:10px;background:#17191d;overflow:hidden;scroll-margin-top:16px}.chefHeader{background:transparent;width:100%;border:0;justify-content:flex-start}.chefPanelBody{border-top:1px solid #404247;padding:12px;display:grid;gap:10px}
+.chefHistoryHead{display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:14px}.chefRecord{display:grid;gap:5px;padding:11px;border:1px solid #4b4b52;border-radius:8px;background:#111216;overflow-wrap:anywhere}.chefRecord[data-selected=true]{border-color:#e76372;box-shadow:inset 3px 0 #e76372}.chefRecord strong{color:#ff9eab;font-size:15px}.chefRecord span,.chefRecord p{font-size:14px;margin:0}.chefRecord small{color:#b5b8c0;font-size:11px}
