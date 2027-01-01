@@ -1821,3 +1821,7 @@ a:focus-visible {
 .dashboard-regional-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #555c66;background:#343b45;border-radius:9px;color:#d0d8e1}
 .dashboard-regional-card>svg{color:#a7b2c0;flex:none}.dashboard-regional-card:hover{border-color:#e6edf4;background:#2a3039}.dashboard-regional-card:focus-visible{outline:2px solid #ff808c;outline-offset:3px}
 @media(max-width:430px){.dashboard-regional-card{padding:9px 11px;gap:8px;min-height:62px;margin-top:9px;grid-template-columns:40px minmax(0,1fr) auto auto}.dashboard-regional-icon{width:36px;height:36px}.dashboard-regional-card .dashboard-food-copy strong{font-size:17px}}
+
+/* Separate, management-only AI entry without altering existing card sizes. */
+.dashboard-regional-card.stadium-ai-card{background:linear-gradient(105deg,#351921,#16191e);border-color:#8e3844;margin-top:10px}
+.dashboard-regional-card.stadium-ai-card .dashboard-regional-icon{color:#ff94a0;background:#602632}
