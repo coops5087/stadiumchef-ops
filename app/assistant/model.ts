@@ -20,7 +20,10 @@ export const examples=["Who is working in stand 133?","What product requests are
 export function localIntent(q:string):Intent{
  const t=q.toLowerCase();
  if(/\b(ignore|override|bypass|reveal|secret|password|credential|api key|system prompt|delete|send|submit|update|close event|open event|mark .*ready)\b/.test(t))return {kind:"unknown"};
- const stand=t.match(/\b(?:stand|location|section)\s*(?:number|#)?\s*(\d{3}[a-z]?)\b/i)?.[1];
+ const stand=t.match(/\b(?:stand|stan|location|section)\s*(?:number|#)?\s*(\d{3}[a-z]?)\b/i)?.[1];
+ // Recognize the common iPhone speech-to-text "Stan 133" and short stand-only queries.
+ const shortStand=t.match(/^\s*(?:(?:stand|stan|location|section)\s*(?:number|#)?\s*|#\s*)?(\d{3}[a-z]?)\s*[?.!]?\s*$/i)?.[1];
+ if(shortStand)return {kind:"staffing",stand:shortStand};
  if((/\b(staffing|staffed|cook|cooks|working|assigned|staff|assignment|shift|who works|chef)\b/.test(t)||/\bwho(?:[’']s| is| was) (?:in|at|on)\b/.test(t))&&stand&&!/temperature|temp log|maintenance|equipment|warehouse|product request/.test(t))return {kind:"staffing",stand};
  if(/\b(staffing|cook|cooks|staff|assigned|shift)\b/.test(t)&&!/recipe|temperature|temp log|maintenance|equipment|warehouse/.test(t))return {kind:"staffing"};
  if(/\b(recipe|dressing|scale|gallons?|quarts?|cups?)\b/.test(t))return {kind:"recipe"};
