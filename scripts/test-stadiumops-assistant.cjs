@@ -9,7 +9,8 @@ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"n
 const grid={id:"aa000000-0000-4000-8000-000000000001",eventName:"Synthetic Demo",eventDate:"2026-12-27",title:"Synthetic grid",pageCount:5,uploadedAt:"2026-12-27T18:00:00Z"};
 let grids=[grid];
 mocks.set(path.resolve("app/staffing-grid-store.ts"),{staffingGrids:async()=>grids,staffingGridFile:async()=>samplePdf?{statusCode:200,stream:new Response(fs.readFileSync(samplePdf)).body}:null});
-mocks.set(path.resolve("app/backup-event-store.ts"),{activeBackupEvent:async()=>({event:{name:"Synthetic demo",date:today},records:[{product:"French Fries",quantity:5,unit:"Cases",location:"115 West Nest",status:"requested"},{product:"Burgers",quantity:2,unit:"Cases",location:"H&F Burger",status:"delivered"}]})});
+let openWarehouse={id:"aa000000-0000-4000-8000-000000000004",name:"Synthetic warehouse demo",date:today};
+mocks.set(path.resolve("app/backup-event-store.ts"),{publicBackupEvent:async()=>openWarehouse,activeBackupEvent:async()=>({event:{name:"Synthetic demo",date:today},records:[{product:"French Fries",quantity:5,unit:"Cases",location:"115 West Nest",status:"requested"},{product:"Burgers",quantity:2,unit:"Cases",location:"H&F Burger",status:"delivered"}]})});
 mocks.set(path.resolve("app/maintenance-store.ts"),{maintenanceOrders:async()=>[{status:"open",location:"120 Commissary",equipment:"Fryer",description:"Synthetic issue",createdAt:"2026-12-27T18:00:00Z"}]});
 mocks.set(path.resolve("app/recipe-library-store.ts"),{readRecipeLibrary:async()=>{throw Error("Test library not needed");}});
 function load(file){
@@ -44,6 +45,29 @@ function load(file){
  assert.match(unlock.headers.get("set-cookie"),/HttpOnly/i);assert.match(unlock.headers.get("set-cookie"),/SameSite=Strict/i);
  assert.equal(auth.validAssistantSession(cookie.split("=")[1]+"x"),false);
  const ask=async(question,date=today,staffingDateMode)=>{const response=await api.POST(req({action:"ask",date,question,...(staffingDateMode?{staffingDateMode}:{})},cookie));assert.equal(response.status,200);return (await response.json()).answer;};
+ // Voice orders are editable drafts, not writes or notifications.
+ const parse=load("app/assistant/warehouse-command.ts").parseWarehouseCommand;
+ const voice="I need five cases of chicken wings sent to 115 West Nest";
+ assert.deepEqual(parse(voice),{fields:{product:"Chicken Wings",location:"115 West Nest",quantity:"5",unit:"Cases",requester:"",note:""},ambiguous:false});
+ assert.deepEqual(parse("Send 2.5 cases of burger buns to H&F Burger requested by Test Chef notes: For service").fields,{product:"Burger Buns",location:"H&F Burger",quantity:"2.5",unit:"Cases",requester:"Test Chef",note:"For service"});
+ assert.equal(parse("Request three bags of French fries for stand 120").fields.location,"120 Commissary Kitchen");
+ assert.equal(parse("five cases of chicken wings to West Nest").fields.product,"Chicken Wings");
+ assert.equal(parse("Send 2 cases of hotdogs and 5 cases of hotdog buns to West Nest").ambiguous,true);
+ assert.equal(parse("Send 2 cases of hotdogs and 5 cases of hotdog buns to West Nest").fields.product,"");
+ assert.equal(parse("Send 5 cases of chicken wings to stand 133").fields.location,"");
+ assert.equal(parse("Send 5 cases of unknown product to West Nest").fields.product,"");
+ assert.equal(parse("Send three cases of chicken wings to H and F Burger").fields.product,"Chicken Wings");
+ for(const question of ["What product requests are outstanding?","Do not send five cases of chicken wings to 115 West Nest","I need a recipe for 15 gallons of Caesar dressing","Mark five cases of chicken wings delivered to West Nest","push five cases of chicken wings to West Nest"])assert.equal(parse(question),null);
+ const draftResponse=await api.POST(req({action:"ask",date:today,question:voice},cookie));
+ assert.equal(draftResponse.status,200);
+ const draft=(await draftResponse.json()).warehouseDraft;
+ assert.equal(draft.event.id,openWarehouse.id);assert.match(draft.id,/^[0-9a-f-]{36}$/);assert.equal(draft.fields.quantity,"5");
+ assert.ok(![...db.keys()].some(k=>k.includes("backup-product")));
+ const event=openWarehouse;openWarehouse=null;
+ assert.equal((await ask(voice)).title,"No Warehouse Event Open");openWarehouse=event;
+ assert.equal((await ask(voice+" on 2020-01-01")).title,"Warehouse Request Date");
+ assert.equal((await api.POST(req({action:"ask",date:today,question:voice}))).status,401);
+
  const warehouse=await ask("What product requests are outstanding?");assert.match(warehouse.message,/1 outstanding/);assert.match(JSON.stringify(warehouse),/French Fries/);assert.ok(!JSON.stringify(warehouse).includes("Burgers"));
  const maint=await ask("What equipment issues are still open?");assert.equal(maint.status,"found");
  const missing=await ask("Who is working in stand 133?",today===grid.eventDate?"2026-12-28":today);assert.equal(missing.status,"missing");
@@ -81,5 +105,5 @@ function load(file){
  assert.equal(await u.reserveAI(),false);
  assert.ok(!JSON.stringify([...db.values()].map(x=>x.bytes.toString())).includes("Test Cook"));
  assert.equal((await api.POST(req({action:"approval",approved:false},ownerCookie))).status,200);
- console.log("PASS: exact stand matching, real PDF fixture when supplied, missing dates, automatic latest staffing event, explicit historical override, source-only lookup, test recipe isolation, PIN authorization, owner-only approval, no paid calls by default, and concurrent budget ceiling.");
+ console.log("PASS: voice warehouse drafts, open-event checks, ambiguous orders, no submission while drafting, exact stand matching, real PDF fixture when supplied, missing dates, automatic latest staffing event, explicit historical override, source-only lookup, test recipe isolation, PIN authorization, owner-only approval, no paid calls by default, and concurrent budget ceiling.");
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -1,14 +1,17 @@
 import {NextRequest,NextResponse} from "next/server";
+import {randomUUID} from "node:crypto";
 import {sameOrigin,isOwnerSession,OWNER_COOKIE} from "../../one-sheet-auth";
 import {maintenanceAuthConfigured,verifyMaintenancePin,reserveMaintenanceAttempt,releaseMaintenanceAttempt} from "../../maintenance-auth";
 import {AI_COOKIE,AI_AGE,createAssistantSession,validAssistantSession} from "../../assistant/auth";
 import {readUsage,reserveQuestion,setApproval,providerReady} from "../../assistant/usage";
 import {lookup} from "../../assistant/sources";
-import {newestStaffingGrids} from "../../assistant/model";
+import {newestStaffingGrids,questionEventDate} from "../../assistant/model";
+import {parseWarehouseCommand} from "../../assistant/warehouse-command";
+import {publicBackupEvent} from "../../backup-event-store";
 import {calendarRequestAllowed} from "../../calendar-auth";
 import {staffingGrids} from "../../staffing-grid-store";
 import {validEventDate} from "../../staffing-grid-types";
-import {backupDate} from "../../backup-product-types";
+import {backupDate,BACKUP_PATH,BACKUP_FULFILLMENT_PATH} from "../../backup-product-types";
 export const runtime="nodejs",dynamic="force-dynamic",maxDuration=60;
 const headers={"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers});
@@ -55,6 +58,14 @@ export async function POST(r:NextRequest){
  if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||typeof body.date!=="string"||!validEventDate(body.date)||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
  try{
   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);
+  const order=parseWarehouseCommand(body.question);
+  if(order){
+   const event=await publicBackupEvent();
+   if(!event)return reply({answer:{title:"No Warehouse Event Open",message:"Management needs to open an event in Backup Product Tracker before a request can be sent. Nothing has been submitted.",status:"missing",sources:[{title:"Backup Product Tracker",href:BACKUP_FULFILLMENT_PATH}]}});
+   const askedDate=questionEventDate(body.question,backupDate());
+   if(askedDate&&askedDate!==event.date)return reply({answer:{title:"Warehouse Request Date",message:"Requests can only be sent to the open event: "+event.name+" ("+event.date+"). No request was sent. Ask again without a different date if that is the intended event.",status:"limited",sources:[{title:"Backup Product Request",href:BACKUP_PATH}]}});
+   return reply({warehouseDraft:{id:randomUUID(),event,fields:order.fields,ambiguous:order.ambiguous}});
+  }
   return reply({answer:await lookup(body.question,body.date,calendarRequestAllowed(r),body.staffingDateMode??"selected")});
  }catch{return reply({error:"Assistant temporarily unavailable. No paid request will be started if usage tracking cannot be verified."},503);}
 }
