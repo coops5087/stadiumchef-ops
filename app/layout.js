@@ -7,7 +7,7 @@ export const metadata = {
   title: "StadiumOps",
   description: "Culinary operations platform",
   appleWebApp: { capable: true, title: "StadiumOps", statusBarStyle: "black" },
-  icons: { apple: [{ url: "/pwa-icon/192", sizes: "192x192", type: "image/png" }] },
+  icons: { apple: [{ url: "/stadiumops-icon-192.png", sizes: "192x192", type: "image/png" }] },
 };
 
 export default function RootLayout({ children }) {
