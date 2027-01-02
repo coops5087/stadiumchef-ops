@@ -27,7 +27,7 @@ const suggested=[
  {label:"Hot Box Movement",question:examples[4],icon:Truck},
  {label:"Temperature Logs",question:examples[5],icon:ShieldCheck},
  {label:"Event Schedule",question:examples[6],icon:CalendarDays},
- {label:"Commanders Test Recipe",question:"Scale the Commanders test recipe Caesar Dressing to 15 gallons",icon:BookOpen},
+ {label:"Scale A Recipe",question:"Scale Caesar dressing to a 10 gallon recipe",icon:BookOpen},
 ];
 class RequestError extends Error {constructor(message:string,readonly status:number){super(message);}}
 async function request(payload:object,signal:AbortSignal){

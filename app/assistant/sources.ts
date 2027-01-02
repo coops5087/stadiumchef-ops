@@ -11,6 +11,7 @@ import {EQUIPMENT} from "../maintenance-types";
 import {destination} from "../hub-auth";
 import {normalize,staffingSections,standMatches,relevantLines,localIntent,questionEventDate,newestStaffingGrids,type StaffingDateMode,type TextPage,type Answer,type Source,type Intent} from "./model";
 import {interpretQuestion} from "./ai";
+import {matchRecipe,readRecipeQuery,recipeUnit} from "./recipe-query";
 
 const source=(title:string,href:string,detail?:string):Source=>({title,href,detail});
 const gridLibrary=source("Staffing Grids Library","/concessions/staffing-grids");
@@ -131,15 +132,23 @@ async function calendar(q:string,date:string,allowed:boolean){
  const results=relevantLines(pages,q);return results.length?answer("Event Calendar · "+label,"Matching text on the uploaded calendar.",[calendarSource],[{title:"Calendar Excerpts",lines:results.map(x=>x.line)}],"Calendar layout may separate dates from event names; confirm dates on the original calendar."):miss("Event Calendar · "+label,"No matching readable calendar text was found.",[calendarSource]);
 }
 async function recipe(q:string){
- if(!/\bcommanders\b/i.test(q)||!/\btest(?:ing)?\b/i.test(q))return miss("Mercedes-Benz Stadium Recipes","The existing 49-recipe library is Commanders testing data, not an approved Mercedes-Benz Stadium recipe library. I will not generate a recipe. For the demo, explicitly ask for a Commanders test recipe.",[]);
+ // The current source is the protected Commanders test library. Keep its
+ // provenance visible even when the user does not mention Commanders.
+ if(/\b(?:mercedes[ -]benz|mbs)\b/i.test(q)&&!/\bcommanders\b/i.test(q))return miss("Mercedes-Benz Stadium Recipes","No approved Mercedes-Benz Stadium recipes are loaded. The Commanders testing library is available separately.",[recipeSource]);
  const recipes=await readRecipeLibrary();if(!recipes)return miss("Commanders Testing · Recipes","The protected test library is not installed.",[recipeSource]);
- const matches=recipes.filter(r=>includes(q,r.name)).sort((a,b)=>b.name.length-a.name.length);const r=matches[0];
- if(!r)return miss("Commanders Testing · Recipes","No exact recipe name was found in the loaded test library. Use its recipe name when asking.",[recipeSource]);
- const m=q.match(/\b(\d+(?:\.\d+)?)\s*(gallons?|gal|quarts?|qt|cups?|servings?|portions?|each|pounds?|lbs?)\b/i);
- if(!m)return answer("Commanders Testing · "+r.name,"Loaded reference recipe. Ask for a quantity and yield unit to scale it.",[recipeSource],[{title:"Base Ingredients",lines:r.r.map(([name,amount])=>name+" — "+amount)}], "Test library, not approved for Mercedes-Benz Stadium production.");
- const qty=Number(m[1]);if(!Number.isFinite(qty)||qty<=0||qty>10000)return limited("Recipe Quantity","Choose a positive quantity no greater than 10,000.",[recipeSource]);
- const wanted=normalize(m[2]).replace(/s$/,""),aliases:Record<string,string>={gal:"gallon",qt:"quart",lb:"pound",portion:"serving"};
- const unit=r.u.find(u=>(aliases[normalize(u).replace(/s$/,"")]||normalize(u).replace(/s$/,""))===(aliases[wanted]||wanted));
+ const {targets,nameText}=readRecipeQuery(q);
+ if(targets.length>1)return limited("Recipe Quantity","Please specify one target quantity and yield unit.",[recipeSource]);
+ const matches=matchRecipe(nameText,recipes);
+ if(!matches.length)return miss("Commanders Testing · Recipes","No matching recipe was found in the loaded test library. Try a recipe name from the library.",[recipeSource]);
+ if(matches.length>1)return limited("Which Recipe?","More than one loaded recipe matches: "+matches.slice(0,6).map(r=>r.name).join(", ")+". Say or type the recipe you want.",[recipeSource]);
+ const r=matches[0];
+ if(!targets.length){
+  if(/\d|\b(scale|scaled|scaling|gallons?|quarts?|cups?|servings?|portions?|pounds?|lbs?)\b/i.test(q))return limited("Recipe Quantity","Tell me the desired quantity and one of these units: "+r.u.join(", ")+".",[recipeSource]);
+  return answer("Commanders Testing · "+r.name,"Loaded reference recipe. Ask for a quantity and yield unit to scale it.",[recipeSource],[{title:"Base Ingredients",lines:r.r.map(([name,amount])=>name+" — "+amount)}],"Test library, not approved for Mercedes-Benz Stadium production.");
+ }
+ const {amount:qty,unit:wanted}=targets[0];
+ if(!Number.isFinite(qty)||qty<=0||qty>10000)return limited("Recipe Quantity","Choose a positive quantity no greater than 10,000.",[recipeSource]);
+ const unit=r.u.find(u=>recipeUnit(u)===wanted);
  if(!unit)return limited("Recipe Yield Unit","The approved test calculator supports "+r.u.join(", ")+" for this recipe. Choose one of these units.",[recipeSource]);
  const result=calculate(r,qty,unit);
  return answer("Commanders Testing · "+r.name,outputLabel(qty,unit)+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],result.exact?"Exact saved reference result. Commanders testing only.":"Calculated using the existing test calculator's inferred scaling rules; verify quantities in the original calculator before production. Commanders testing only.");

@@ -1,3 +1,4 @@
+import {hasRecipeYield} from "./recipe-query";
 import {validEventDate} from "../staffing-grid-types";
 export type IntentKind="staffing"|"warehouse"|"builds"|"maintenance"|"hotbox"|"temperature"|"event"|"recipe"|"calendar"|"unknown";
 export type Intent={kind:IntentKind;stand?:string;item?:string;quantity?:number;unit?:string;status?:string;};
@@ -26,7 +27,10 @@ export function localIntent(q:string):Intent{
  if(shortStand)return {kind:"staffing",stand:shortStand};
  if((/\b(staffing|staffed|cook|cooks|working|assigned|staff|assignment|shift|who works|chef)\b/.test(t)||/\bwho(?:[’']s| is| was) (?:in|at|on)\b/.test(t))&&stand&&!/temperature|temp log|maintenance|equipment|warehouse|product request/.test(t))return {kind:"staffing",stand};
  if(/\b(staffing|cook|cooks|staff|assigned|shift)\b/.test(t)&&!/recipe|temperature|temp log|maintenance|equipment|warehouse/.test(t))return {kind:"staffing"};
- if(/\b(recipe|dressing|scale|gallons?|quarts?|cups?)\b/.test(t))return {kind:"recipe"};
+ if(/\b(recipe|recipes|scale|scaling|scaled)\b/.test(t))return {kind:"recipe"};
+ // Recognize a shorthand quantity + yield, but leave explicit operational questions alone.
+ if(hasRecipeYield(t)&&!/\b(warehouse|backup product|product requests?|maintenance|equipment|hot[ -]?box|temperature|temp logs?|ready|game[ -]?day builds?)\b/.test(t))return {kind:"recipe"};
+ if(/\bdressing\b/.test(t))return {kind:"recipe"};
  if(/hot[ -]?box/.test(t))return {kind:"hotbox"};
  if(/temperature|temp logs?|temp checks?/.test(t))return {kind:"temperature",stand};
  if(/maintenance|equipment|work orders?|repairs?|broken|out of service/.test(t))return {kind:"maintenance",stand,status:/\b(fixed|completed|resolved)\b/.test(t)&&!/unresolved|not fixed|not resolved/.test(t)?"fixed":"open"};
