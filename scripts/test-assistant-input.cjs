@@ -30,6 +30,7 @@ function harness({nativeVoice=true,failStart=false,history=[]}={}){
   if(name==="react")return reactMock;
   if(name==="react-dom")return {flushSync(fn){fn();}};
   if(name==="./recipe-print-sheet")return ()=>null;
+  if(name==="./recipe-order-guide-panel")return {RecipeOrderGuidePanel:()=>null,RecipeOrderGuidePrintSheet:()=>null};
   if(name==="react/jsx-runtime")return jsxRuntime;
   if(name==="lucide-react"||name.endsWith(".module.css"))return new Proxy({},{get:(_t,key)=>key==="__esModule"?false:String(key)});
   if(name==="./model")return {examples:Array(7).fill("Who is working in stand 133?")};
@@ -81,7 +82,7 @@ console.log("PASS: editable speech transcript, no programmatic keyboard focus, t
 // Print only a successful, scaled recipe. The record is synthetic and never
 // includes any actual protected recipe ingredients or production information.
 const scaledRecipe={name:"Synthetic dressing",yieldLabel:"10 gallons",ingredients:[["Synthetic ingredient A","2 cups"],["Synthetic ingredient B","4 lb"]],preparation:["Synthetic preparation step.","Source shelf life: synthetic record."],notes:"Synthetic note.",source:"Commanders Testing · Recipe Library",scalingNote:"Exact saved reference result. Commanders testing only."};
-const recipeAnswer={title:"Commanders Testing · Synthetic dressing",status:"found",message:"10 gallons",sources:[],scaledRecipe};
+const recipeAnswer={title:"Commanders Testing · Synthetic dressing",status:"found",message:"10 gallons",sources:[],scaledRecipe,orderGuideKey:"a".repeat(64)};
 const printHarness=harness({history:[{id:2,question:"Scale synthetic dressing",answer:recipeAnswer},{id:1,question:"Staffing",answer:{title:"Synthetic staff",status:"found",message:"Not for print",sources:[]}}]});
 let tree=printHarness.render();
 const printButton=printHarness.find(tree,n=>n.type==="button"&&n.props.className==="printButton");
@@ -101,3 +102,27 @@ const styles=fs.readFileSync("app/assistant/assistant.module.css","utf8");
 assert.match(styles,/\.shell\[data-recipe-printing="true"\] > :not\(\.printSheet\) \{display:none!important\}/);
 assert.match(styles,/@page recipeSheet \{size:letter/);
 console.log("PASS: selected scaled recipe print handler, print-only sheet, original quantities and prep notes, print cleanup, non-recipe exclusion.");
+
+(async()=>{
+ const syntheticGuide={name:"Synthetic dressing",yieldLabel:"10 gallons",source:scaledRecipe.source,scalingNote:scaledRecipe.scalingNote,catalogLoaded:true,rows:[{name:"Synthetic ingredient A",needed:"2 cups",buy:"1 case",pack:"Synthetic pack",category:"Synthetic category",status:"ready",basis:"Suites Order Guide"},{name:"Synthetic ingredient B",needed:"4 lb",buy:"Review",pack:"Pack size not verified",category:"Items To Review",status:"review",basis:"Recipe quantity only"}]};
+ const storedFetch=global.fetch;let calls=0;
+ global.fetch=async(url,opts)=>{calls++;const payload=JSON.parse(opts.body);assert.equal(payload.action,"recipe-order-guide");assert.equal(payload.key,recipeAnswer.orderGuideKey);return {ok:true,json:async()=>({orderGuide:syntheticGuide})};};
+ try{
+  const h=harness({history:[{id:2,question:"Scale synthetic dressing",answer:recipeAnswer}]});
+  const button=()=>h.find(h.render(),n=>n.type==="button"&&n.props.className==="orderGuideButton");
+  assert.ok(button());assert.equal(button().props["aria-expanded"],false);button().props.onClick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls,1);assert.equal(button().props["aria-expanded"],true);
+  const panel=h.find(h.render(),n=>n.props?.guide===syntheticGuide&&typeof n.props.onPrint==="function");assert.ok(panel);
+  panel.props.onPrint();assert.equal(h.prints(),1);assert.ok(h.find(h.render(),n=>n.props?.guide===syntheticGuide&&n.props.onPrint===undefined));
+  h.finishPrint();assert.equal(h.render().props["data-recipe-printing"],undefined);
+  button().props.onClick();assert.equal(button().props["aria-expanded"],false);
+  button().props.onClick();assert.equal(calls,1,"Reopening a guide does not make another network request");
+  h.dispose();
+  const exports={};
+  new Function("require","exports",compile("app/assistant/recipe-order-guide-panel.tsx"))(name=>name.endsWith(".module.css")?new Proxy({},{get:(_t,key)=>key==="__esModule"?false:String(key)}):require(name),exports);
+  const html=require("react-dom/server").renderToStaticMarkup(require("react").createElement(exports.RecipeOrderGuidePrintSheet,{guide:syntheticGuide}));
+  for(const value of ["Synthetic dressing","10 gallons","2 cups","1 case","4 lb","Review","Pack size not verified","No order has been submitted"])assert.ok(html.includes(value),value);
+  console.log("PASS: Order Guide button loads only on tap, uses matching batch key, opens inline, prints selected guide, reopens without repeat cost.");
+ }finally{global.fetch=storedFetch;}
+})().catch(e=>{console.error(e);process.exitCode=1;});

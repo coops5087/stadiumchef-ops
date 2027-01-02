@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {flushSync} from "react-dom";
-import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard,Printer} from "lucide-react";
+import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard,Printer,ClipboardList} from "lucide-react";
 import {examples,type Answer,type ScaledRecipePrint} from "./model";
 import {parseWarehouseCommand,type WarehouseDraft,type WarehouseFields} from "./warehouse-command";
 import WarehouseReview from "./warehouse-review";
@@ -13,6 +13,8 @@ import {BACKUP_FULFILLMENT_PATH,type BackupReceipt} from "../backup-product-type
 import {recordOpsTask} from "../analytics-client";
 import s from "./assistant.module.css";
 import RecipePrintSheet from "./recipe-print-sheet";
+import {RecipeOrderGuidePanel,RecipeOrderGuidePrintSheet} from "./recipe-order-guide-panel";
+import type {RecipeOrderGuide} from "./recipe-order-guide";
 
 type RecognitionEvent={results:ArrayLike<ArrayLike<{transcript:string}>>};
 type SpeechRecognizer={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:RecognitionEvent)=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
@@ -65,6 +67,7 @@ function scrollToResult(id:number,spoken:boolean){
 export default function Workspace({authenticated}:{authenticated:boolean}){
  const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
  const [printRecipe,setPrintRecipe]=useState<ScaledRecipePrint|null>(null),[printError,setPrintError]=useState("");
+ const [guides,setGuides]=useState<Record<number,RecipeOrderGuide>>({}),[guideOpen,setGuideOpen]=useState<number|null>(null),[guideLoading,setGuideLoading]=useState<number|null>(null),[guideError,setGuideError]=useState(""),[printGuide,setPrintGuide]=useState<RecipeOrderGuide|null>(null);
  const [draft,setDraft]=useState<((WarehouseDraft&{kind:"warehouse"})|(BuildDraft&{kind:"build"}))&{command:string}|null>(null),[actionBusy,setActionBusy]=useState(false),[lastRequester,setLastRequester]=useState("");
  const recognizer=useRef<SpeechRecognizer|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|null>(null),answerRef=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),pinInput=useRef<HTMLInputElement>(null),operation=useRef<AbortController|null>(null),turnId=useRef(0),utteranceRef=useRef<SpeechSynthesisUtterance|null>(null),scrollToAnswer=useRef(false);
  const active=history[0],listening=micState!=="idle",buildCommand=!!parseBuildCommand(question),warehouseCommand=!buildCommand&&!!parseWarehouseCommand(question),composerBlocked=busy||!!draft;
@@ -79,7 +82,7 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
   setSpeech(!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition));
   return()=>{cancelMic();operation.current?.abort();utteranceRef.current=null;window.speechSynthesis?.cancel();};
  },[cancelMic]);
- const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setPrintRecipe(null);setPrintError("");setQuestion("");setHistory([]);setHistoryOpen(false);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
+ const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setPrintRecipe(null);setPrintGuide(null);setPrintError("");setGuides({});setGuideOpen(null);setGuideLoading(null);setGuideError("");setQuestion("");setHistory([]);setHistoryOpen(false);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
  useEffect(()=>{
   // Wait until the answer has rendered and its loading row has disappeared.
   if(busy||draft)return;
@@ -178,27 +181,45 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
   const turn={id:++turnId.current,question:q,answer:a};scrollToAnswer.current=true;setHistory(previous=>[turn,...previous].slice(0,6));setHistoryOpen(false);if(voiceReplies)startSpeech(a.message,turn.id);
  }
  function cancelDraft(){stopVoice();setQuestion(draft?.command??"");setDraft(null);setActionBusy(false);setError("");requestAnimationFrame(()=>input.current?.scrollIntoView({block:"center",behavior:"instant"}));}
- function printScaledRecipe(recipe:ScaledRecipePrint){
+ function printSelection(recipe:ScaledRecipePrint|null,guide:RecipeOrderGuide|null){
   stopVoice();setPrintError("");
+  const clear=()=>{setPrintRecipe(null);setPrintGuide(null);};
   try{
    if(typeof window.print!=="function")throw Error("Printing is unavailable");
-   // Render the selected sheet synchronously before invoking native printing
-   // in the tap gesture (including on mobile Safari).
-   flushSync(()=>setPrintRecipe(recipe));
-   window.addEventListener("afterprint",()=>setPrintRecipe(null),{once:true});
+   flushSync(()=>{setPrintRecipe(recipe);setPrintGuide(guide);});
+   window.addEventListener("afterprint",clear,{once:true});
    window.print();
-  }catch{setPrintRecipe(null);setPrintError("Printing is unavailable here. Open StadiumOps in Safari or another browser and try again.");}
+  }catch{clear();setPrintError("Printing is unavailable here. Open StadiumOps in Safari or another browser and try again.");}
+ }
+ function printScaledRecipe(recipe:ScaledRecipePrint){printSelection(recipe,null);}
+ function openRecipeGuide(turn:Turn){
+  if(operation.current||draft||!turn.answer.orderGuideKey||!turn.answer.scaledRecipe)return;
+  setGuideError("");
+  if(guides[turn.id]){setGuideOpen(old=>old===turn.id?null:turn.id);return;}
+  setGuideOpen(turn.id);setGuideLoading(turn.id);stopVoice();
+  void run(async signal=>{
+   try{
+    const data=await request({action:"recipe-order-guide",question:turn.question,key:turn.answer.orderGuideKey},signal);
+    if(!data.orderGuide)throw Error("No purchasing guide was returned.");
+    setGuides(old=>Object.fromEntries([...Object.entries(old),[turn.id,data.orderGuide]].slice(-6)));
+   }catch(e){if(e instanceof RequestError&&e.status===401)throw e;setGuideError(failure(e));}
+   finally{setGuideLoading(null);}
+  });
  }
  function renderAnswer(turn:Turn){const a=turn.answer,firstSpokenGroup=staffingSpokenGroups(a)[0]?.index??-1;return <article id={"assistant-result-"+turn.id} className={s.result} key={turn.id} style={{scrollMarginTop:16}}>
   <div className={s.resultTop}><span className={s.resultTag}><span className={s.resultMark}><Sparkles size={15}/></span> StadiumOps</span><button type="button" className={s.readAnswer} onClick={()=>speak(turn)} disabled={busy||listening} aria-label={speaking===turn.id?"Stop reading answer":"Read answer aloud"}>{speaking===turn.id?<Square size={16}/>:<Volume2 size={18}/>}<span>{speaking===turn.id?"Stop":"Read Aloud"}</span></button></div>
   <div className={s.questionText}>{turn.question}</div>
   <h2 data-speech-start={firstSpokenGroup===-1?"true":undefined} style={{scrollMarginTop:16}}>{a.title}</h2><p className={s.message}>{a.message}</p>
-  {a.status==="found"&&a.scaledRecipe&&<><button type="button" className={s.printButton} disabled={busy||listening||actionBusy} onClick={()=>printScaledRecipe(a.scaledRecipe!)}><Printer size={19}/> Print Recipe</button>{printError&&<p className={s.error} role="alert">{printError}</p>}</>}
+  {a.status==="found"&&a.scaledRecipe&&<>
+   <div className={s.recipeActions}><button type="button" className={s.printButton} disabled={busy||listening||actionBusy} onClick={()=>printScaledRecipe(a.scaledRecipe!)}><Printer size={19}/> Print Recipe</button>{a.orderGuideKey&&<button type="button" className={s.orderGuideButton} disabled={busy||listening||actionBusy} aria-expanded={guideOpen===turn.id} onClick={()=>openRecipeGuide(turn)}>{guideLoading===turn.id?<LoaderCircle className={s.spin} size={19}/>:<ClipboardList size={19}/>} Order Guide</button>}</div>
+   {guideOpen===turn.id&&(guideLoading===turn.id?<p className={s.recipeGuideNotice} role="status">Preparing purchasing quantities…</p>:guides[turn.id]?<RecipeOrderGuidePanel guide={guides[turn.id]} disabled={busy||listening||actionBusy} onPrint={()=>printSelection(null,guides[turn.id])}/>:guideError?<p className={s.error} role="alert">{guideError}</p>:null)}
+   {printError&&<p className={s.error} role="alert">{printError}</p>}
+  </>}
   {a.sections?.map((group,j)=><div className={s.group} key={j} data-speech-start={j===firstSpokenGroup?"true":undefined} style={{scrollMarginTop:16}}><h3>{group.title}</h3>{group.lines.length?<ul>{group.lines.map((line,k)=><li key={k}>{line}</li>)}</ul>:<p>No matching records.</p>}</div>)}
   {a.note&&<p className={s.note}>{a.note}</p>}
   {a.sources.length>0&&<div className={s.sources}><h3>Source Records</h3>{a.sources.map((src,j)=><a key={j} href={src.href}><FileText size={18}/><span>{src.title}{src.detail&&<small>{src.detail}</small>}</span><ChevronRight size={17}/></a>)}</div>}
  </article>;}
- return <main className={s.shell} data-recipe-printing={unlocked&&printRecipe?"true":undefined}>
+ return <main className={s.shell} data-recipe-printing={unlocked&&(printRecipe||printGuide)?"true":undefined}>
   <header className={s.brand}><a href="/">STADIUM <span>OPS</span></a></header>
   <div className={s.container}>
    <nav className={s.nav} aria-label="Assistant navigation"><a className={s.back} href="/"><ArrowLeft size={17}/> Dashboard</a>{unlocked&&<button type="button" className={s.lock} onClick={logout} disabled={busy||actionBusy||!!draft}><LockKeyhole size={16}/> Lock</button>}</nav>
@@ -233,5 +254,6 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
    </div>}
   </div>
   {unlocked&&printRecipe&&<RecipePrintSheet recipe={printRecipe}/>}
+  {unlocked&&printGuide&&<RecipeOrderGuidePrintSheet guide={printGuide}/>}
  </main>;
 }

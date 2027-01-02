@@ -4,7 +4,9 @@ import {sameOrigin,isOwnerSession,OWNER_COOKIE} from "../../one-sheet-auth";
 import {maintenanceAuthConfigured,verifyMaintenancePin,reserveMaintenanceAttempt,releaseMaintenanceAttempt} from "../../maintenance-auth";
 import {AI_COOKIE,AI_AGE,createAssistantSession,validAssistantSession} from "../../assistant/auth";
 import {readUsage,reserveQuestion,setApproval,providerReady} from "../../assistant/usage";
-import {lookup} from "../../assistant/sources";
+import {lookup,lookupRecipe} from "../../assistant/sources";
+import {readOrderGuide} from "../../order-guide-store";
+import {buildRecipeOrderGuide} from "../../assistant/recipe-order-guide";
 import {newestStaffingGrids,questionEventDate} from "../../assistant/model";
 import {normalizeStadiumSpeech} from "../../assistant/speech-normalization";
 import {parseBuildCommand} from "../../assistant/build-command";
@@ -58,6 +60,18 @@ export async function POST(r:NextRequest){
   try{return reply({usage:await setApproval(body.approved)});}catch{return reply({error:"Unable to save approval."},503);}
  }
  if(!manager(r))return reply({error:"Enter your Management PIN."},401);
+ if(body.action==="recipe-order-guide"){
+  if(typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||typeof body.key!=="string"||!/^[a-f0-9]{64}$/.test(body.key))return reply({error:"Scale a recipe before creating an order guide."},400);
+  try{
+   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);
+   // Recalculate from the private library instead of accepting modified
+   // ingredient quantities or a purchasing catalog from the browser.
+   const result=await lookupRecipe(normalizeStadiumSpeech(body.question));
+   if(result.status!=="found"||!result.scaledRecipe||result.orderGuideKey!==body.key)return reply({error:"The recipe result has changed. Scale it again before creating an order guide."},409);
+   const guide=await readOrderGuide();
+   return reply({orderGuide:buildRecipeOrderGuide(result.scaledRecipe,guide)});
+  }catch{return reply({error:"Unable to read the recipe or purchasing reference right now. Try again."},503);}
+ }
  if(body.action!=="ask"||typeof body.question!=="string"||body.question.trim().length<3||Buffer.byteLength(body.question,"utf8")>1000||(body.date!==undefined&&(typeof body.date!=="string"||!validEventDate(body.date)))||(body.staffingDateMode!==undefined&&body.staffingDateMode!=="latest"&&body.staffingDateMode!=="selected"))return reply({error:"Enter a short question and a valid event date."},400);
  try{
   if(!await reserveQuestion())return reply({error:"The pilot's lookup limit has been reached. Try tomorrow or contact the owner."},429);

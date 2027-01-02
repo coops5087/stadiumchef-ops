@@ -1,4 +1,5 @@
 import "server-only";
+import {createHash} from "node:crypto";
 import {staffingGrids,staffingGridFile} from "../staffing-grid-store";
 import {currentSheet,readEventPDF} from "../one-sheet-store";
 import {calendarCurrent,calendarFile} from "../calendar-store";
@@ -131,7 +132,7 @@ async function calendar(q:string,date:string,allowed:boolean){
  const pages=await pdfText(new Uint8Array(await new Response(f.stream).arrayBuffer()),[month.page]);
  const results=relevantLines(pages,q);return results.length?answer("Event Calendar · "+label,"Matching text on the uploaded calendar.",[calendarSource],[{title:"Calendar Excerpts",lines:results.map(x=>x.line)}],"Calendar layout may separate dates from event names; confirm dates on the original calendar."):miss("Event Calendar · "+label,"No matching readable calendar text was found.",[calendarSource]);
 }
-async function recipe(q:string){
+export async function lookupRecipe(q:string):Promise<Answer>{
  // The current source is the protected Commanders test library. Keep its
  // provenance visible even when the user does not mention Commanders.
  if(/\b(?:mercedes[ -]benz|mbs)\b/i.test(q)&&!/\bcommanders\b/i.test(q))return miss("Mercedes-Benz Stadium Recipes","No approved Mercedes-Benz Stadium recipes are loaded. The Commanders testing library is available separately.",[recipeSource]);
@@ -155,7 +156,9 @@ async function recipe(q:string){
  const scalingNote=result.exact?"Exact saved reference result. Commanders testing only.":"Calculated using the existing test calculator's inferred scaling rules; verify quantities in the original calculator before production. Commanders testing only.";
  // Only authenticated, successful scaled results carry print data. Use the same
  // calculated rows and original preparation/notes from the protected record.
- return {...answer("Commanders Testing · "+r.name,yieldLabel+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],scalingNote),scaledRecipe:{name:r.name,yieldLabel,ingredients:result.rows,preparation:r.m.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),notes:r.n,source:recipeSource.title,scalingNote}};
+ const scaledRecipe={name:r.name,yieldLabel,ingredients:result.rows,preparation:r.m.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),notes:r.n,source:recipeSource.title,scalingNote};
+ const orderGuideKey=createHash("sha256").update(JSON.stringify(scaledRecipe)).digest("hex");
+ return {...answer("Commanders Testing · "+r.name,yieldLabel+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],scalingNote),scaledRecipe,orderGuideKey};
 }
 export async function lookup(question:string,date:string,calendarAllowed:boolean,staffingDateMode:StaffingDateMode="latest"):Promise<Answer>{
  const q=question.trim(),explicitDate=questionEventDate(q,backupDate()),scope=explicitDate??date;
@@ -176,7 +179,7 @@ export async function lookup(question:string,date:string,calendarAllowed:boolean
    case "temperature":return await temperature(q,scope,intent);
    case "event":return await event(q,scope);
    case "calendar":return await calendar(q,scope,calendarAllowed);
-   case "recipe":return await recipe(q);
+   case "recipe":return await lookupRecipe(q);
    default:return limited("No Matching Source","I don't have a verified StadiumOps source for that question. Try a stand number, warehouse request, game day build, maintenance issue, hot box, temperature log, one-sheet or calendar.");
   }
  }catch{return limited("Source Temporarily Unavailable","I could not read that StadiumOps source right now. Please open its original tool or try again. I won't guess.",[({staffing:gridLibrary,warehouse:warehouseSource,maintenance:maintenanceSource,builds:buildsSource,hotbox:hotboxSource,temperature:tempSource,event:oneSource,calendar:calendarSource,recipe:recipeSource} as Record<string,Source>)[intent.kind]].filter(Boolean));}
