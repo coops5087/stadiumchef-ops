@@ -104,7 +104,7 @@ assert.match(styles,/@page recipeSheet \{size:letter/);
 console.log("PASS: selected scaled recipe print handler, print-only sheet, original quantities and prep notes, print cleanup, non-recipe exclusion.");
 
 (async()=>{
- const syntheticGuide={name:"Synthetic dressing",yieldLabel:"10 gallons",source:scaledRecipe.source,scalingNote:scaledRecipe.scalingNote,catalogLoaded:true,rows:[{name:"Synthetic ingredient A",needed:"2 cups",buy:"1 case",pack:"Synthetic pack",category:"Synthetic category",status:"ready",basis:"Suites Order Guide"},{name:"Synthetic ingredient B",needed:"4 lb",buy:"Review",pack:"Pack size not verified",category:"Items To Review",status:"review",basis:"Recipe quantity only"}]};
+ const syntheticGuide={name:"Synthetic dressing",yieldLabel:"10 gallons",source:scaledRecipe.source,scalingNote:scaledRecipe.scalingNote,catalogLoaded:true,rows:[{name:"Synthetic ingredient A",needed:"2 cups",buy:"1 case",pack:"Synthetic pack",category:"Synthetic category",status:"ready",basis:"Suites Order Guide"},{name:"Synthetic ingredient B",needed:"4 lb",buy:"4 lbs",pack:"Recipe quantity",category:"Recipe Quantities",status:"estimated",basis:"Demo estimate"}]};
  const storedFetch=global.fetch;let calls=0;
  global.fetch=async(url,opts)=>{calls++;const payload=JSON.parse(opts.body);assert.equal(payload.action,"recipe-order-guide");assert.equal(payload.key,recipeAnswer.orderGuideKey);return {ok:true,json:async()=>({orderGuide:syntheticGuide})};};
  try{
@@ -122,7 +122,10 @@ console.log("PASS: selected scaled recipe print handler, print-only sheet, origi
   const exports={};
   new Function("require","exports",compile("app/assistant/recipe-order-guide-panel.tsx"))(name=>name.endsWith(".module.css")?new Proxy({},{get:(_t,key)=>key==="__esModule"?false:String(key)}):require(name),exports);
   const html=require("react-dom/server").renderToStaticMarkup(require("react").createElement(exports.RecipeOrderGuidePrintSheet,{guide:syntheticGuide}));
-  for(const value of ["Synthetic dressing","10 gallons","2 cups","1 case","4 lb","Review","Pack size not verified","No order has been submitted"])assert.ok(html.includes(value),value);
+  for(const value of ["Synthetic dressing","10 gallons","2 cups","1 case","4 lb","4 lbs","Recipe quantity","Demo estimate","No order has been submitted"])assert.ok(html.includes(value),value);
+  assert.ok(!/Require review|Items To Review|>Review<|Pack size not verified/i.test(html));
+  const panelHtml=require("react-dom/server").renderToStaticMarkup(require("react").createElement(exports.RecipeOrderGuidePanel,{guide:syntheticGuide,onPrint:()=>{},disabled:false}));
+  assert.ok(panelHtml.includes("Demo Order Guide")&&panelHtml.includes("4 lbs"));assert.ok(!/Require review|Items To Review|>Review<|Pack size not verified/i.test(panelHtml));
   console.log("PASS: Order Guide button loads only on tap, uses matching batch key, opens inline, prints selected guide, reopens without repeat cost.");
  }finally{global.fetch=storedFetch;}
 })().catch(e=>{console.error(e);process.exitCode=1;});
