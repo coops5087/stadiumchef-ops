@@ -188,3 +188,40 @@
 @media(prefers-reduced-motion:reduce) {
  .heroIcon[data-state="listening"],.heroIcon[data-state="speaking"],.heroIcon[data-state="processing"]::after {animation:none;}
 }
+
+/* A native print command, with an ink-friendly, selected-recipe-only layout. */
+.printButton {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:10px 14px;border:1px solid #e14d5a;border-radius:9px;background:linear-gradient(130deg,#ba2738,#891c2b);color:white;font-size:15px;font-weight:750;cursor:pointer;touch-action:manipulation;margin:3px 0 10px}
+.printButton:disabled {opacity:.5;cursor:not-allowed}
+.printSheet {display:none}
+@media print {
+ :global(html):has(.shell[data-recipe-printing="true"]),
+ :global(body):has(.shell[data-recipe-printing="true"]) {background:white!important;color:#18191b!important;color-scheme:light;min-height:0!important;height:auto!important}
+ .shell[data-recipe-printing="true"] {background:white!important;color:#18191b!important;min-height:0!important;height:auto!important;padding:0!important;color-scheme:light}
+ .shell[data-recipe-printing="true"] > :not(.printSheet) {display:none!important}
+ .shell[data-recipe-printing="true"] .printSheet {display:block!important;page:recipeSheet;font:11pt/1.4 Arial,Helvetica,sans-serif;color:#202124;background:white;overflow:visible;overflow-wrap:anywhere;width:100%;max-width:none;min-height:0}
+ .printHeader {display:flex;align-items:baseline;justify-content:space-between;gap:12pt;border-bottom:2pt solid #a51d31;padding-bottom:9pt;margin-bottom:17pt;break-inside:avoid}
+ .printBrand {font-weight:800;font-size:17pt;letter-spacing:.15pt;white-space:nowrap;color:#1a1a1b}
+ .printBrand span {color:#a51d31}
+ .printDepartment {font-size:9pt;color:#404147;text-align:right}
+ .printTitle {display:flex;align-items:flex-start;justify-content:space-between;gap:16pt;break-inside:avoid}
+ .printTitle h1 {font-size:24pt;line-height:1.12;margin:0;font-weight:750;color:#171719;flex:1}
+ .printYield {text-align:right;border-left:1pt solid #b9b9bd;padding-left:12pt;flex:none}
+ .printYield span,.printYield strong {display:block}
+ .printYield span {font-size:9pt;font-weight:bold;color:#5b5d62}
+ .printYield strong {font-size:16pt;line-height:1.25;color:#19191b;margin-top:3pt}
+ .printSource {font-size:9pt;color:#55565b;margin:6pt 0 19pt}
+ .printSheet h2 {font-size:13pt;color:#19191b;margin:0 0 7pt;break-after:avoid}
+ .printTable {width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:17pt;font-size:11pt}
+ .printTable thead {display:table-header-group}
+ .printTable tr {break-inside:avoid;page-break-inside:avoid}
+ .printTable th {text-align:left;border-top:1.2pt solid #29292b;border-bottom:1.2pt solid #29292b;padding:7pt 4pt;font-size:9.5pt}
+ .printTable th:first-child {width:60%}
+ .printTable td {text-align:left;vertical-align:top;padding:7pt 4pt;border-bottom:.6pt solid #c1c2c4;white-space:pre-wrap}
+ .printTable td:last-child {font-weight:700}
+ .printDetails {margin-bottom:13pt}
+ .printDetails ol {margin:0;padding-left:17pt}
+ .printDetails li {padding-left:2pt;margin-bottom:5pt;break-inside:avoid;white-space:pre-wrap}
+ .printDetails p {margin:0 0 5pt;white-space:pre-wrap}
+ .printFootnote {border-top:1pt solid #a51d31;padding-top:8pt;font-size:9pt;color:#45454a;margin:15pt 0 0;break-inside:avoid}
+ @page recipeSheet {size:letter;margin:.55in}
+}

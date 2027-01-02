@@ -8,8 +8,9 @@ function compile(file){
 const normalizer={};new Function("exports",compile("app/assistant/speech-normalization.ts"))(normalizer);
 const code=compile("app/assistant/workspace.tsx");
 const flatten=node=>Array.isArray(node)?node.flatMap(flatten):node&&typeof node==="object"?[node,...flatten(node.props?.children)]:[];
-function harness({nativeVoice=true,failStart=false}={}){
- let index=0,states=[],effects=[],lastRecognizer=null,focusCalls=0,blurCalls=0;
+function harness({nativeVoice=true,failStart=false,history=[]}={}){
+ let index=0,states=[],effects=[],lastRecognizer=null,focusCalls=0,blurCalls=0,printCalls=0,afterPrint=null;
+ if(history.length)states[5]=history;
  const reactMock={
   useState(initial){const i=index++;if(!(i in states))states[i]=initial;return [states[i],next=>{states[i]=typeof next==="function"?next(states[i]):next}];},
   useRef(initial){const i=index++;if(!(i in states))states[i]={current:initial};return states[i];},
@@ -23,10 +24,12 @@ function harness({nativeVoice=true,failStart=false}={}){
   abort(){this.aborted=true;}
  }
  const textarea={focus(){focusCalls++;},blur(){blurCalls++;},scrollIntoView(){}};
- const win={speechSynthesis:{cancel(){}},...(nativeVoice?{SpeechRecognition:Recognizer}:{})};
+ const win={speechSynthesis:{cancel(){}},print(){printCalls++;},addEventListener(name,callback){if(name==="afterprint")afterPrint=callback;},...(nativeVoice?{SpeechRecognition:Recognizer}:{})};
  const exports={};
  const localRequire=name=>{
   if(name==="react")return reactMock;
+  if(name==="react-dom")return {flushSync(fn){fn();}};
+  if(name==="./recipe-print-sheet")return ()=>null;
   if(name==="react/jsx-runtime")return jsxRuntime;
   if(name==="lucide-react"||name.endsWith(".module.css"))return new Proxy({},{get:(_t,key)=>key==="__esModule"?false:String(key)});
   if(name==="./model")return {examples:Array(7).fill("Who is working in stand 133?")};
@@ -42,7 +45,7 @@ function harness({nativeVoice=true,failStart=false}={}){
  const find=(tree,predicate)=>flatten(tree).find(predicate);
  function render(){index=0;effects=[];const tree=exports.default({authenticated:true});const box=find(tree,n=>n.type==="textarea");box.props.ref.current=textarea;return tree;}
  render();const clean=effects.map(fn=>fn()).filter(fn=>typeof fn==="function");render();
- return {render,find,box:()=>find(render(),n=>n.type==="textarea").props,mic:()=>find(render(),n=>n.type==="button"&&n.props["aria-pressed"]!==undefined).props,recognizer:()=>lastRecognizer,focus:()=>focusCalls,blur:()=>blurCalls,dispose:()=>clean.forEach(fn=>fn())};
+ return {render,find,box:()=>find(render(),n=>n.type==="textarea").props,mic:()=>find(render(),n=>n.type==="button"&&n.props["aria-pressed"]!==undefined).props,recognizer:()=>lastRecognizer,focus:()=>focusCalls,blur:()=>blurCalls,prints:()=>printCalls,finishPrint:()=>afterPrint?.(),dispose:()=>clean.forEach(fn=>fn())};
 }
 const mobile=harness();
 assert.equal(mobile.focus(),0,"No keyboard when assistant opens");
@@ -74,3 +77,27 @@ for(const options of [{nativeVoice:false},{failStart:true}]){
  assert.equal(h.box().value,"Who is working in stand 133?");h.dispose();
 }
 console.log("PASS: editable speech transcript, no programmatic keyboard focus, tapping the question box stops recognition, late results ignored, voice fallback and suggestions do not open keyboard.");
+
+// Print only a successful, scaled recipe. The record is synthetic and never
+// includes any actual protected recipe ingredients or production information.
+const scaledRecipe={name:"Synthetic dressing",yieldLabel:"10 gallons",ingredients:[["Synthetic ingredient A","2 cups"],["Synthetic ingredient B","4 lb"]],preparation:["Synthetic preparation step.","Source shelf life: synthetic record."],notes:"Synthetic note.",source:"Commanders Testing · Recipe Library",scalingNote:"Exact saved reference result. Commanders testing only."};
+const recipeAnswer={title:"Commanders Testing · Synthetic dressing",status:"found",message:"10 gallons",sources:[],scaledRecipe};
+const printHarness=harness({history:[{id:2,question:"Scale synthetic dressing",answer:recipeAnswer},{id:1,question:"Staffing",answer:{title:"Synthetic staff",status:"found",message:"Not for print",sources:[]}}]});
+let tree=printHarness.render();
+const printButton=printHarness.find(tree,n=>n.type==="button"&&n.props.className==="printButton");
+assert.ok(printButton);assert.equal(tree.props["data-recipe-printing"],undefined);
+printButton.props.onClick();assert.equal(printHarness.prints(),1);
+tree=printHarness.render();assert.equal(tree.props["data-recipe-printing"],"true");
+const sheet=printHarness.find(tree,n=>n.props?.recipe===scaledRecipe);assert.ok(sheet);
+printHarness.finishPrint();assert.equal(printHarness.render().props["data-recipe-printing"],undefined);printHarness.dispose();
+const staffHarness=harness({history:[{id:1,question:"Staffing",answer:{title:"Synthetic staff",status:"found",message:"Not for print",sources:[]}}]});
+assert.equal(staffHarness.find(staffHarness.render(),n=>n.type==="button"&&n.props.className==="printButton"),undefined);staffHarness.dispose();
+const printExports={};
+new Function("require","exports",compile("app/assistant/recipe-print-sheet.tsx"))(name=>name.endsWith(".module.css")?new Proxy({},{get:(_t,key)=>key==="__esModule"?false:String(key)}):require(name),printExports);
+const html=require("react-dom/server").renderToStaticMarkup(require("react").createElement(printExports.default,{recipe:scaledRecipe}));
+for(const expected of ["Synthetic dressing","10 gallons","Synthetic ingredient A","2 cups","Synthetic ingredient B","4 lb","Preparation","Synthetic preparation step.","Storage &amp; Handling","Synthetic note.","Commanders testing only."])assert.ok(html.includes(expected),expected);
+assert.ok(!html.includes("Synthetic staff"));
+const styles=fs.readFileSync("app/assistant/assistant.module.css","utf8");
+assert.match(styles,/\.shell\[data-recipe-printing="true"\] > :not\(\.printSheet\) \{display:none!important\}/);
+assert.match(styles,/@page recipeSheet \{size:letter/);
+console.log("PASS: selected scaled recipe print handler, print-only sheet, original quantities and prep notes, print cleanup, non-recipe exclusion.");

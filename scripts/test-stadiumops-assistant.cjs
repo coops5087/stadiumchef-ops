@@ -14,7 +14,7 @@ let openWarehouse={id:"aa000000-0000-4000-8000-000000000004",name:"Synthetic war
 mocks.set(path.resolve("app/backup-event-store.ts"),{publicBackupEvent:async()=>openWarehouse,activeBackupEvent:async()=>({event:{name:"Synthetic demo",date:today},records:[{product:"French Fries",quantity:5,unit:"Cases",location:"115 West Nest",status:"requested"},{product:"Burgers",quantity:2,unit:"Cases",location:"H&F Burger",status:"delivered"}]})});
 mocks.set(path.resolve("app/maintenance-store.ts"),{maintenanceOrders:async()=>[{status:"open",location:"120 Commissary",equipment:"Fryer",description:"Synthetic issue",createdAt:"2026-12-27T18:00:00Z"}]});
 // Synthetic fixtures only. Never include protected recipe contents in source or tests.
-const fixtureRecipe=(name)=>({category:"Condiments",name,u:["Cups","Quarts","Gallons"],d:"Gallons",b:"1 gallon",n:"",r:[["Synthetic ingredient","1 cup"]],h:["100,000 cups"],m:"",samples:{"10":["10 cups"],"15":["15 cups"]}});
+const fixtureRecipe=(name)=>({category:"Condiments",name,u:["Cups","Quarts","Gallons"],d:"Gallons",b:"1 gallon",n:"Synthetic recipe note.",r:[["Synthetic ingredient","1 cup"]],h:["100,000 cups"],m:"Synthetic preparation step.\nSource shelf life: synthetic record.",samples:{"10":["10 cups"],"15":["15 cups"]}});
 mocks.set(path.resolve("app/recipe-library-store.ts"),{readRecipeLibrary:async()=>["Caesar Dressing","Ranch Dressing","Chipotle Ranch Dressing","Balsamic Dressing"].map(fixtureRecipe)});
 function load(file){
  const abs=path.resolve(file);if(mocks.has(abs))return mocks.get(abs);if(cache.has(abs))return cache.get(abs);
@@ -191,10 +191,11 @@ function load(file){
   assert.match(result.message,/^10 gallons/);
   assert.deepEqual(result.sections[0].lines,["Synthetic ingredient — 10 cups"]);
   assert.match(result.note,/Exact saved reference result/);
+  assert.deepEqual(result.scaledRecipe,{name:"Caesar Dressing",yieldLabel:"10 gallons",ingredients:[["Synthetic ingredient","10 cups"]],preparation:["Synthetic preparation step.","Source shelf life: synthetic record."],notes:"Synthetic recipe note.",source:"Commanders Testing · Recipe Library",scalingNote:result.note});
  }
- const conversion=await ask("Caesar dressing 40 quarts");assert.equal(conversion.status,"found");assert.deepEqual(conversion.sections[0].lines,["Synthetic ingredient — 10 cups"]);
+ const conversion=await ask("Caesar dressing 40 quarts");assert.equal(conversion.status,"found");assert.deepEqual(conversion.sections[0].lines,["Synthetic ingredient — 10 cups"]);assert.equal(conversion.scaledRecipe.yieldLabel,"40 quarts");
  const ranch=await ask("Ranch dressing 10 gal");assert.equal(ranch.title,"Commanders Testing · Ranch Dressing");
- assert.equal((await ask("Dressing 10 gallons")).title,"Which Recipe?");
+ assert.equal((await ask("Dressing 10 gallons")).title,"Which Recipe?");assert.equal((await ask("Dressing 10 gallons")).scaledRecipe,undefined);
  assert.equal((await ask("Unloaded vegan Caesar dressing 10 gallons")).status,"missing");
  assert.equal((await ask("Caesar dressing -10 gallons")).title,"Recipe Quantity");
  assert.equal((await ask("Caesar dressing 0 gallons")).title,"Recipe Quantity");

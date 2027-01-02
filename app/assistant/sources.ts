@@ -151,7 +151,11 @@ async function recipe(q:string){
  const unit=r.u.find(u=>recipeUnit(u)===wanted);
  if(!unit)return limited("Recipe Yield Unit","The approved test calculator supports "+r.u.join(", ")+" for this recipe. Choose one of these units.",[recipeSource]);
  const result=calculate(r,qty,unit);
- return answer("Commanders Testing · "+r.name,outputLabel(qty,unit)+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],result.exact?"Exact saved reference result. Commanders testing only.":"Calculated using the existing test calculator's inferred scaling rules; verify quantities in the original calculator before production. Commanders testing only.");
+ const yieldLabel=outputLabel(qty,unit);
+ const scalingNote=result.exact?"Exact saved reference result. Commanders testing only.":"Calculated using the existing test calculator's inferred scaling rules; verify quantities in the original calculator before production. Commanders testing only.";
+ // Only authenticated, successful scaled results carry print data. Use the same
+ // calculated rows and original preparation/notes from the protected record.
+ return {...answer("Commanders Testing · "+r.name,yieldLabel+" — existing recipe calculator result.",[recipeSource],[{title:"Ingredients",lines:result.rows.map(([name,amount])=>name+" — "+amount)}],scalingNote),scaledRecipe:{name:r.name,yieldLabel,ingredients:result.rows,preparation:r.m.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),notes:r.n,source:recipeSource.title,scalingNote}};
 }
 export async function lookup(question:string,date:string,calendarAllowed:boolean,staffingDateMode:StaffingDateMode="latest"):Promise<Answer>{
  const q=question.trim(),explicitDate=questionEventDate(q,backupDate()),scope=explicitDate??date;

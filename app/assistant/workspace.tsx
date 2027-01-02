@@ -1,8 +1,9 @@
 "use client";
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard} from "lucide-react";
-import {examples,type Answer} from "./model";
+import {flushSync} from "react-dom";
+import {ArrowLeft,ArrowUp,BellRing,BookOpen,CalendarDays,ChevronDown,ChevronRight,Clock3,FileText,LockKeyhole,Mic,ShieldCheck,Sparkles,Square,Truck,Users,Volume2,Wrench,ClipboardCheck,PackageCheck,LoaderCircle,X,Keyboard,Printer} from "lucide-react";
+import {examples,type Answer,type ScaledRecipePrint} from "./model";
 import {parseWarehouseCommand,type WarehouseDraft,type WarehouseFields} from "./warehouse-command";
 import WarehouseReview from "./warehouse-review";
 import BuildReview from "./build-review";
@@ -11,6 +12,7 @@ import {parseBuildCommand,type BuildDraft,type BuildReceipt} from "./build-comma
 import {BACKUP_FULFILLMENT_PATH,type BackupReceipt} from "../backup-product-types";
 import {recordOpsTask} from "../analytics-client";
 import s from "./assistant.module.css";
+import RecipePrintSheet from "./recipe-print-sheet";
 
 type RecognitionEvent={results:ArrayLike<ArrayLike<{transcript:string}>>};
 type SpeechRecognizer={lang:string;continuous:boolean;interimResults:boolean;onresult:((event:RecognitionEvent)=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
@@ -62,6 +64,7 @@ function scrollToResult(id:number,spoken:boolean){
 
 export default function Workspace({authenticated}:{authenticated:boolean}){
  const [unlocked,setUnlocked]=useState(authenticated),[pin,setPin]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[question,setQuestion]=useState(""),[history,setHistory]=useState<Turn[]>([]),[historyOpen,setHistoryOpen]=useState(false),[micState,setMicState]=useState<MicState>("idle"),[speech,setSpeech]=useState<boolean|null>(null),[voiceNote,setVoiceNote]=useState(""),[speaking,setSpeaking]=useState<number|null>(null),[voiceReplies,setVoiceReplies]=useState(false),[audioNotice,setAudioNotice]=useState("");
+ const [printRecipe,setPrintRecipe]=useState<ScaledRecipePrint|null>(null),[printError,setPrintError]=useState("");
  const [draft,setDraft]=useState<((WarehouseDraft&{kind:"warehouse"})|(BuildDraft&{kind:"build"}))&{command:string}|null>(null),[actionBusy,setActionBusy]=useState(false),[lastRequester,setLastRequester]=useState("");
  const recognizer=useRef<SpeechRecognizer|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null),stopTimer=useRef<ReturnType<typeof setTimeout>|null>(null),answerRef=useRef<HTMLElement>(null),input=useRef<HTMLTextAreaElement>(null),pinInput=useRef<HTMLInputElement>(null),operation=useRef<AbortController|null>(null),turnId=useRef(0),utteranceRef=useRef<SpeechSynthesisUtterance|null>(null),scrollToAnswer=useRef(false);
  const active=history[0],listening=micState!=="idle",buildCommand=!!parseBuildCommand(question),warehouseCommand=!buildCommand&&!!parseWarehouseCommand(question),composerBlocked=busy||!!draft;
@@ -76,7 +79,7 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
   setSpeech(!!((window as SpeechWindow).SpeechRecognition||(window as SpeechWindow).webkitSpeechRecognition));
   return()=>{cancelMic();operation.current?.abort();utteranceRef.current=null;window.speechSynthesis?.cancel();};
  },[cancelMic]);
- const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setQuestion("");setHistory([]);setHistoryOpen(false);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
+ const lockLocal=useCallback((message="")=>{cancelMic();setMicState("idle");stopVoice();setUnlocked(false);setPrintRecipe(null);setPrintError("");setQuestion("");setHistory([]);setHistoryOpen(false);setDraft(null);setActionBusy(false);setLastRequester("");setPin("");setVoiceNote("");setVoiceReplies(false);setAudioNotice("");setError(message);},[cancelMic,stopVoice]);
  useEffect(()=>{
   // Wait until the answer has rendered and its loading row has disappeared.
   if(busy||draft)return;
@@ -175,15 +178,27 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
   const turn={id:++turnId.current,question:q,answer:a};scrollToAnswer.current=true;setHistory(previous=>[turn,...previous].slice(0,6));setHistoryOpen(false);if(voiceReplies)startSpeech(a.message,turn.id);
  }
  function cancelDraft(){stopVoice();setQuestion(draft?.command??"");setDraft(null);setActionBusy(false);setError("");requestAnimationFrame(()=>input.current?.scrollIntoView({block:"center",behavior:"instant"}));}
+ function printScaledRecipe(recipe:ScaledRecipePrint){
+  stopVoice();setPrintError("");
+  try{
+   if(typeof window.print!=="function")throw Error("Printing is unavailable");
+   // Render the selected sheet synchronously before invoking native printing
+   // in the tap gesture (including on mobile Safari).
+   flushSync(()=>setPrintRecipe(recipe));
+   window.addEventListener("afterprint",()=>setPrintRecipe(null),{once:true});
+   window.print();
+  }catch{setPrintRecipe(null);setPrintError("Printing is unavailable here. Open StadiumOps in Safari or another browser and try again.");}
+ }
  function renderAnswer(turn:Turn){const a=turn.answer,firstSpokenGroup=staffingSpokenGroups(a)[0]?.index??-1;return <article id={"assistant-result-"+turn.id} className={s.result} key={turn.id} style={{scrollMarginTop:16}}>
   <div className={s.resultTop}><span className={s.resultTag}><span className={s.resultMark}><Sparkles size={15}/></span> StadiumOps</span><button type="button" className={s.readAnswer} onClick={()=>speak(turn)} disabled={busy||listening} aria-label={speaking===turn.id?"Stop reading answer":"Read answer aloud"}>{speaking===turn.id?<Square size={16}/>:<Volume2 size={18}/>}<span>{speaking===turn.id?"Stop":"Read Aloud"}</span></button></div>
   <div className={s.questionText}>{turn.question}</div>
   <h2 data-speech-start={firstSpokenGroup===-1?"true":undefined} style={{scrollMarginTop:16}}>{a.title}</h2><p className={s.message}>{a.message}</p>
+  {a.status==="found"&&a.scaledRecipe&&<><button type="button" className={s.printButton} disabled={busy||listening||actionBusy} onClick={()=>printScaledRecipe(a.scaledRecipe!)}><Printer size={19}/> Print Recipe</button>{printError&&<p className={s.error} role="alert">{printError}</p>}</>}
   {a.sections?.map((group,j)=><div className={s.group} key={j} data-speech-start={j===firstSpokenGroup?"true":undefined} style={{scrollMarginTop:16}}><h3>{group.title}</h3>{group.lines.length?<ul>{group.lines.map((line,k)=><li key={k}>{line}</li>)}</ul>:<p>No matching records.</p>}</div>)}
   {a.note&&<p className={s.note}>{a.note}</p>}
   {a.sources.length>0&&<div className={s.sources}><h3>Source Records</h3>{a.sources.map((src,j)=><a key={j} href={src.href}><FileText size={18}/><span>{src.title}{src.detail&&<small>{src.detail}</small>}</span><ChevronRight size={17}/></a>)}</div>}
  </article>;}
- return <main className={s.shell}>
+ return <main className={s.shell} data-recipe-printing={unlocked&&printRecipe?"true":undefined}>
   <header className={s.brand}><a href="/">STADIUM <span>OPS</span></a></header>
   <div className={s.container}>
    <nav className={s.nav} aria-label="Assistant navigation"><a className={s.back} href="/"><ArrowLeft size={17}/> Dashboard</a>{unlocked&&<button type="button" className={s.lock} onClick={logout} disabled={busy||actionBusy||!!draft}><LockKeyhole size={16}/> Lock</button>}</nav>
@@ -217,5 +232,6 @@ export default function Workspace({authenticated}:{authenticated:boolean}){
     <p className={s.footer}><LockKeyhole size={13}/> Only StadiumOps records. Warehouse requests and food-ready alerts require confirmation. Voice recognition uses your device or browser.</p>
    </div>}
   </div>
+  {unlocked&&printRecipe&&<RecipePrintSheet recipe={printRecipe}/>}
  </main>;
 }
